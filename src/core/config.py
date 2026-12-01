@@ -34,6 +34,7 @@ ARTIFACTS_DIR: Path = PROJECT_ROOT / "artifacts"
 LOGS_DIR: Path = PROJECT_ROOT / "logs"
 DATA_DIR: Path = PROJECT_ROOT / "data"
 CORPUS_DIR: Path = DATA_DIR / "corpus"
+SAMPLES_DIR: Path = DATA_DIR / "samples"
 REPORT_DIR: Path = PROJECT_ROOT / "report"
 FIGURES_DIR: Path = REPORT_DIR / "figures"
 CONFIGS_DIR: Path = PROJECT_ROOT / "configs"
@@ -66,6 +67,7 @@ for _directory in (
     LOGS_DIR,
     DATA_DIR,
     CORPUS_DIR,
+    SAMPLES_DIR,
     REPORT_DIR,
     FIGURES_DIR,
     CONFIGS_DIR,
@@ -157,12 +159,25 @@ def to_project_relative(path: str | Path) -> str:
         return resolved.as_posix()
 
 
+def _fallback_to_samples(rel_normalized: str) -> Path | None:
+    """Si una ruta apunta a `datasets/...` y no existe localmente, busca su espejo en `data/samples/`."""
+    prefix = "datasets/"
+    if rel_normalized.startswith(prefix):
+        sub_parts = rel_normalized[len(prefix) :].split("/")
+        sample_candidate = (SAMPLES_DIR / Path(*sub_parts)).resolve()
+        if sample_candidate.exists():
+            return sample_candidate
+    return None
+
+
 def resolve_project_path(raw_path: str | Path) -> Path:
     """
     Resuelve una ruta relativa al repositorio (`PROJECT_ROOT`) o absoluta.
     Si recibe una ruta absoluta heredada de otra máquina que apunta a subcarpetas
     del proyecto (`datasets/`, `artifacts/`, `configs/`, etc.) y no existe localmente,
     la reubica automáticamente respecto a `PROJECT_ROOT`.
+    Si la ruta apunta a `datasets/...` y `datasets/` no está instalado en el equipo,
+    hace fallback automático al paquete mínimo versionado en `data/samples/`.
     """
     raw_str = str(raw_path).strip()
     if not raw_str:
@@ -178,14 +193,21 @@ def resolve_project_path(raw_path: str | Path) -> Path:
         for anchor in ("datasets/", "artifacts/", "configs/", "data/", "report/"):
             idx = normalized.find(f"/{anchor}")
             if idx != -1:
-                candidate = (PROJECT_ROOT / Path(*normalized[idx + 1 :].split("/"))).resolve()
+                rel_tail = normalized[idx + 1 :]
+                candidate = (PROJECT_ROOT / Path(*rel_tail.split("/"))).resolve()
                 if candidate.exists():
                     return candidate
+                sample_hit = _fallback_to_samples(rel_tail)
+                if sample_hit is not None:
+                    return sample_hit
         return p
 
     candidate = PROJECT_ROOT / Path(*normalized.split("/"))
     if candidate.exists():
         return candidate.resolve()
+    sample_hit = _fallback_to_samples(normalized)
+    if sample_hit is not None:
+        return sample_hit
     if p.exists():
         return p.resolve()
     return candidate.resolve()

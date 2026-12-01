@@ -38,6 +38,7 @@ from src.core.config import (
     DATASETS_DIR,
     ENERGY_DISCREPANCY_THRESHOLD_PCT,
     MODELS_DIR,
+    SAMPLES_DIR,
     VECTOR_STORE_DIR,
     resolve_project_path,
 )
@@ -126,12 +127,12 @@ class ChatRequest(BaseModel):
 
 
 def _is_allowed_media_path(candidate: Path) -> bool:
-    """Verifica estrictamente que la ruta resuelta esté dentro de `datasets/` o `artifacts/cache/`."""
+    """Verifica estrictamente que la ruta resuelta esté dentro de `datasets/`, `data/samples/` o `artifacts/cache/`."""
     try:
         resolved = candidate.resolve()
     except OSError:
         return False
-    allowed_roots = (DATASETS_DIR.resolve(), CACHE_DIR.resolve())
+    allowed_roots = (DATASETS_DIR.resolve(), SAMPLES_DIR.resolve(), CACHE_DIR.resolve())
     return any(resolved.is_relative_to(root) for root in allowed_roots)
 
 
