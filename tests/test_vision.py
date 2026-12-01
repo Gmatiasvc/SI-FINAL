@@ -5,7 +5,7 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
-from src.core.config import RGB_CLASSES, SPLITS_DIR, THERMAL_CLASSES
+from src.core.config import RGB_CLASSES, SPLITS_DIR, THERMAL_CLASSES, resolve_project_path
 from src.vision.inference import (
     VisionInputError,
     clasificar_panel,
@@ -22,8 +22,12 @@ def test_rgb_splits_have_zero_cluster_leakage() -> None:
 
 def test_clasificar_panel_valid_and_non_evaluable() -> None:
     df = pd.read_csv(SPLITS_DIR / "rgb_splits.csv")
-    clean_sample = df[(df["split"] == "test") & (df["label"] == "panel limpio")].iloc[0]["image_path"]
-    non_eval_sample = df[(df["split"] == "test") & (df["label"] == "vista no evaluable")].iloc[0]["image_path"]
+    clean_sample = resolve_project_path(
+        df[(df["split"] == "test") & (df["label"] == "panel limpio")].iloc[0]["image_path"]
+    )
+    non_eval_sample = resolve_project_path(
+        df[(df["split"] == "test") & (df["label"] == "vista no evaluable")].iloc[0]["image_path"]
+    )
 
     res_clean = clasificar_panel(clean_sample, run_yolo=True)
     assert res_clean["label"] in RGB_CLASSES
@@ -39,7 +43,7 @@ def test_clasificar_panel_valid_and_non_evaluable() -> None:
 
 def test_clasificar_termografia_ir() -> None:
     df = pd.read_csv(SPLITS_DIR / "thermal_splits.csv")
-    ir_sample = df[df["split"] == "test"].iloc[0]["image_path"]
+    ir_sample = resolve_project_path(df[df["split"] == "test"].iloc[0]["image_path"])
     res = clasificar_termografia(ir_sample)
     assert res["label"] in THERMAL_CLASSES
     assert 0.0 <= res["confidence"] <= 1.0

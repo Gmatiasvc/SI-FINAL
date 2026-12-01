@@ -217,5 +217,5 @@
       "confidence": 0.9571
     }
   ],
-  "model_artifact": "/home/gerardo/dev/python/SI-FINAL/artifacts/models/rgb_classifier.pt"
+  "model_artifact": "artifacts/models/rgb_classifier.pt"
 }

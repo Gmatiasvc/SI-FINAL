@@ -88,5 +88,5 @@
       0.8463
     ]
   },
-  "model_artifact": "/home/gerardo/dev/python/SI-FINAL/artifacts/models/thermal_classifier.pt"
+  "model_artifact": "artifacts/models/thermal_classifier.pt"
 }

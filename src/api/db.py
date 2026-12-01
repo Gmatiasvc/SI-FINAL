@@ -20,7 +20,7 @@ from typing import Any, Dict, List, Optional
 
 import pandas as pd
 
-from src.core.config import ARTIFACTS_DIR, SPLITS_DIR
+from src.core.config import ARTIFACTS_DIR, SPLITS_DIR, resolve_project_path
 from src.core.logging_config import get_logger
 
 logger = get_logger(__name__)
@@ -43,7 +43,7 @@ def load_test_photo_catalog(max_per_label: int = 4) -> Dict[str, List[Dict[str, 
         for label in ["panel limpio", "suciedad visible", "grieta visible", "vista no evaluable"]:
             sub = test_rgb[test_rgb["label"] == label].head(max_per_label)
             for idx, (_, row) in enumerate(sub.iterrows(), start=1):
-                p = Path(str(row["image_path"]))
+                p = resolve_project_path(str(row["image_path"]))
                 if p.exists():
                     catalog["rgb"].append(
                         {
@@ -61,7 +61,7 @@ def load_test_photo_catalog(max_per_label: int = 4) -> Dict[str, List[Dict[str, 
         for label in ["Normal térmico", "Hotspot / Celda crítica", "Fallo de diodo / Bypass"]:
             sub = test_ir[test_ir["label"] == label].head(max_per_label)
             for idx, (_, row) in enumerate(sub.iterrows(), start=1):
-                p = Path(str(row["image_path"]))
+                p = resolve_project_path(str(row["image_path"]))
                 if p.exists():
                     catalog["thermal"].append(
                         {

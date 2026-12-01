@@ -29,6 +29,8 @@ from src.core.config import (
     SPLITS_DIR,
     THERMAL_CLASSES,
     THERMAL_CLASS_MAPPING,
+    resolve_project_path,
+    to_project_relative,
 )
 from src.core.logging_config import get_logger
 from src.core.telemetry import track_event
@@ -69,7 +71,7 @@ def prepare_thermal_splits(
             rows.append(
                 {
                     "module_id": str(mod_id),
-                    "image_path": str(abs_path),
+                    "image_path": to_project_relative(abs_path),
                     "raw_class": raw_cls,
                     "label": THERMAL_CLASS_MAPPING[raw_cls],
                 }
@@ -99,7 +101,7 @@ def prepare_thermal_splits(
         valid_mask = []
         for p in balanced_df["image_path"]:
             try:
-                with Image.open(p) as im:
+                with Image.open(resolve_project_path(p)) as im:
                     im.verify()
                 valid_mask.append(True)
             except Exception:

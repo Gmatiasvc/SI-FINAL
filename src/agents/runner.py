@@ -23,7 +23,7 @@ from typing import Any, Dict, List
 import pandas as pd
 
 from src.agents.graph import build_solarguard_graph
-from src.core.config import REPORTS_DIR, SPLITS_DIR
+from src.core.config import REPORTS_DIR, SPLITS_DIR, resolve_project_path
 from src.core.logging_config import get_logger, log_section
 from src.core.telemetry import log_metric, track_event
 
@@ -36,7 +36,7 @@ def _pick_sample_image(splits_csv: Path, label: str) -> str:
     sub = df[(df["split"] == "test") & (df["label"] == label)]
     if len(sub) == 0:
         sub = df[df["label"] == label]
-    return str(sub.iloc[0]["image_path"])
+    return str(resolve_project_path(str(sub.iloc[0]["image_path"])))
 
 
 def _run_scenario(

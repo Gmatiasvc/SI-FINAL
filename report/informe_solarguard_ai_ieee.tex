@@ -1,0 +1,540 @@
+\documentclass[conference]{IEEEtran}
+
+% ==============================================================================
+% SolarGuard AI — Informe Técnico en Formato IEEE (Grupo 09 · UNT 2026-II)
+% ==============================================================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,provide=*]{babel}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage{subcaption}
+\usepackage{float}
+
+\graphicspath{{figures/}}
+
+\addto\captionsspanish{%
+  \renewcommand{\abstractname}{Resumen}%
+  \renewcommand{\refname}{Referencias}%
+  \renewcommand{\tablename}{TABLA}%
+  \renewcommand{\figurename}{Fig.}%
+}
+\renewcommand{\IEEEkeywordsname}{Palabras clave}
+
+\begin{document}
+
+% ==============================================================================
+% TÍTULO Y AUTORES (FORMATO IEEE CONFERENCE — 4 AUTORES SIMÉTRICOS)
+% ==============================================================================
+\title{SolarGuard AI: Sistema Inteligente Híbrido \textit{Mixture of Experts} para Inspección Visual, Pronóstico Fotovoltaico y Gemelo Digital Operativo}
+
+\author{
+\IEEEauthorblockN{
+Ray Edú Rodriguez Rubio\IEEEauthorrefmark{1},
+Jordan Josue Tacuri Vizconde\IEEEauthorrefmark{1},\\
+Gerardo Matias Venegas Cardenas\IEEEauthorrefmark{1} y
+Carlos Augusto Vilchez Silva\IEEEauthorrefmark{1}
+}
+\IEEEauthorblockA{\IEEEauthorrefmark{1}\textit{Escuela Profesional de Ingeniería de Sistemas, Facultad de Ingeniería — Universidad Nacional de Trujillo (UNT)}\\
+Curso: Sistemas Inteligentes (VI Ciclo · Semestre 2026-II) · Grupo 09 · Trujillo, Perú}
+}
+
+\maketitle
+
+% ==============================================================================
+% RESUMEN Y PALABRAS CLAVE
+% ==============================================================================
+\begin{abstract}
+Este artículo documenta el diseño, fundamento teórico, especificaciones de entrenamiento, evaluación experimental y despliegue completo de \textbf{SolarGuard AI}, un sistema inteligente híbrido orientado a recomendar inspecciones técnicas en instalaciones fotovoltaicas (FV) a partir de discrepancias de generación eléctrica, inspección visual multimodal y respaldo documental verificable. Siguiendo la metodología CRISP-DM y el patrón funcional \textit{Mixture of Experts} (MoE) orquestado sobre \textbf{LangGraph}, el sistema coordina cuatro expertos especializados bajo políticas estrictas anti-fuga (\textit{No Data Leakage}), controles de seguridad (\textit{guardrails} anti-\textit{prompt injection}, parada por incertidumbre $<0.60$ e intervención humana obligatoria \textit{Human-in-the-Loop}) y una doble capa de presentación 100\% operable localmente: una \textbf{WebApp Gemelo Digital} en React~19 + TypeScript + FastAPI + SQLite y una consola analítica multipágina en Streamlit. En evaluación sobre conjuntos de prueba intactos, \texttt{GradientBoostingRegressor} redujo el MAE tabular de 23.266~kWh (baseline lineal) a 16.867~kWh ($\text{nMAE}=1.421\%$, $-27.5\%$); \texttt{MobileNetV3-Small} deduplicado con \texttt{pHash} alcanzó $\text{Macro-F1}=0.8276$ en RGB ($\text{Recall}=0.9333$ en grietas); el clasificador termográfico IR condicional logró $\text{Macro-F1}=0.8731$ ($\text{Recall}=0.9300$ en \textit{hotspots}); \texttt{YOLOv8n} obtuvo $\text{mAP@50}=0.7580$ ($21.2$~ms en CPU); y el motor RAG en FAISS alcanzó $100\%$ de \textit{Recall@3}, $90\%$ de exactitud de cita por página y $100\%$ de bloqueo adversarial en 20 consultas, integrándose en el grafo LangGraph con $194.46$~ms promedio por escenario y 29 pruebas automatizadas en \texttt{pytest}.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Energía fotovoltaica, Mixture of Experts, LangGraph, Gradient Boosting, MobileNetV3, YOLOv8, Termografía IR, Retrieval-Augmented Generation, Human-in-the-Loop, Gemelo Digital.
+\end{IEEEkeywords}
+
+% ==============================================================================
+% I. INTRODUCCIÓN
+% ==============================================================================
+\section{Introducción}
+
+\subsection{Contexto y realidad problemática}
+La generación eléctrica en plantas solares fotovoltaicas (FV) depende de variables meteorológicas dinámicas —irradiancia solar, temperatura ambiente y temperatura del módulo— y del estado físico superficial y eléctrico de cada panel (polvo, excrementos de aves, sombreado, fracturas del vidrio o anomalías térmicas). Según el \textit{National Renewable Energy Laboratory} (NREL) \cite{nrel2018}, el ensuciamiento (\textit{soiling}) y las fallas no detectadas ocasionan pérdidas anuales típicas de rendimiento de entre $5\%$ y $15\%$ o superiores en entornos áridos o de limpieza espaciada.
+
+En la operación tradicional, los sistemas de monitoreo de inversores reportan caídas de potencia sin diferenciar si obedecen a menor irradiancia o a un defecto físico real del panel. Por otro lado, las rondas manuales de inspección visual carecen de priorización cuantitativa basada en telemetría energética y rara vez vinculan el hallazgo con procedimientos normativos auditables como la norma IEC~62446.
+
+\subsection{Pregunta guía y objetivos}
+El proyecto responde a la pregunta guía: \textit{¿Cómo relacionar pronósticos de generación eléctrica e inspección visual multimodal para identificar paneles fotovoltaicos que merecen revisión técnica, respaldando cada recomendación con evidencia documental verificable y control humano?}
+
+El \textbf{objetivo general} es diseñar, implementar y evaluar el sistema integrado \textbf{SolarGuard AI} para recomendar inspecciones FV orientadas por discrepancias de generación ($\geq 15\%$), articulando Machine Learning tabular, visión computacional (RGB, YOLO y termografía IR condicional), RAG verificable, orquestación agéntica en LangGraph e interfaces web operativas. Los \textbf{objetivos específicos} son:
+\begin{enumerate}
+    \item Construir una base reproducible con logging diario dual coloreado, telemetría de latencia/memoria y suite automatizada \texttt{pytest}.
+    \item Desarrollar un predictor horario tabular libre de fugas temporales comparando baseline lineal frente a ensambles (\texttt{MAE}, \texttt{RMSE}, \texttt{nMAE}, \texttt{nRMSE}).
+    \item Implementar visión multimodal libre de duplicados (\texttt{pHash}): clasificador RGB de 4 clases, detector espacial \texttt{YOLOv8n} y clasificador térmico IR condicional de 3 clases.
+    \item Construir un motor RAG verificable sobre manuales O\&M con citas documento/página y defensas contra \textit{Prompt Injection}, evaluado en un benchmark de 20 consultas.
+    \item Orquestar los cuatro expertos en LangGraph con pausa \textit{Human-in-the-Loop} (HITL) y desplegar tanto la \textbf{WebApp Gemelo Digital} (React + FastAPI + SQLite) como la consola analítica multipágina en Streamlit.
+\end{enumerate}
+
+Como restricción ética y operativa estricta alineada al marco NIST AI 600-1 \cite{nist2024}, SolarGuard AI \textbf{nunca emite comandos de desconexión eléctrica automatizada} ni diagnostica fallos eléctricos internos únicamente a partir de fotografías RGB sin medición eléctrica o termografía IR disponible.
+
+% ==============================================================================
+% II. ANTECEDENTES Y BASES TEÓRICAS
+% ==============================================================================
+\section{Antecedentes y Bases Teóricas}
+
+\subsection{Antecedentes científicos verificables}
+La Tabla~\ref{tab:antecedentes} sintetiza seis trabajos de referencia que fundamentan las dimensiones tabular, visual, termográfica, documental y de seguridad de SolarGuard AI.
+
+\begin{table*}[t]
+\centering
+\caption{Matriz comparativa de antecedentes científicos verificables y aporte a SolarGuard AI.}
+\label{tab:antecedentes}
+\scriptsize
+\begin{tabular}{p{2.6cm}p{2.7cm}p{3.1cm}p{2.9cm}p{4.7cm}}
+\toprule
+\textbf{Referencia} & \textbf{Problema} & \textbf{Datos / Dominio} & \textbf{Técnicas / Métricas} & \textbf{Brecha cubierta por SolarGuard AI} \\
+\midrule
+Khandakar et al. \cite{khandakar2019} & Predicción de potencia FV & Series meteorológicas y generación FV (Qatar) & ANN y regresión; RMSE y MAE & No integra inspección visual ni protocolos de mantenimiento O\&M. \\
+Mehta et al. \cite{mehta2018} & Detección de suciedad en paneles & Imágenes RGB (DeepSolarEye) & CNN con localización débil; exactitud & Carece de correlación con telemetría eléctrica esperada vs. observada. \\
+Millendorf et al. \cite{millendorf2020} & Anomalías térmicas FV & \textit{InfraredSolarModules} (Raptor Maps) & CNN sobre parches IR; F1 por clase & Limitado a termografía aérea; requiere activación condicional en planta. \\
+Ultralytics \cite{ultralytics2023} & Detección en tiempo real & Escenas de arreglos fotovoltaicos & YOLOv8 (\textit{anchor-free}); mAP@50 & Localiza módulos, pero requiere clasificador fino de suciedad/grietas. \\
+Lewis et al. \cite{lewis2020} & Respuestas fundamentadas & Tareas intensivas en conocimiento & RAG (recuperación + generación) & Base para citas verificables sin alucinaciones en manuales técnicos. \\
+NIST AI 600-1 \cite{nist2024} & Gestión de riesgos en IAGen & Sistemas con LLM y agentes & Gobernanza, mitigación de riesgos & Exige defensas anti-\textit{prompt injection} y control humano (HITL). \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Bases teóricas de ML Tabular y Redes Neuronales}
+\paragraph{Machine Learning Tabular (Regresión)} Para modelar la generación horaria $y = \texttt{energia\_kwh\_hora}$, se contrastaron tres paradigmas \cite{geron2023}:
+\begin{itemize}
+    \item \textbf{Regresión Lineal (Baseline):} Ajusta un hiperplano $\hat{y} = \beta_0 + \beta_1 x_{\text{irr}} + \beta_2 x_{\text{cap}}$ usando solo irradiancia y capacidad instalada. Proporciona una cota base interpretable, pero no modela la caída no lineal de eficiencia por calentamiento del módulo ni la estacionalidad horaria.
+    \item \textbf{Random Forest (\textit{Bagging}):} Combina $M$ árboles de decisión entrenados en paralelo sobre submuestras \textit{bootstrap}. Reduce la varianza mediante promediado, aunque suele suavizar extremos bajo transitorios bruscos de irradiancia.
+    \item \textbf{Gradient Boosting (\textit{Boosting} Secuencial):} Construye una suma aditiva de árboles poco profundos ($F_m(x) = F_{m-1}(x) + \eta\, h_m(x)$), donde cada árbol $h_m$ se ajusta al gradiente negativo de la pérdida cuadrática (residuales) del paso previo. Captura interacciones no lineales entre irradiancia, temperatura de módulo, hora del día y día del año con bajo sesgo.
+\end{itemize}
+
+\paragraph{Redes Neuronales Profundas (Visión Computacional)} Para ejecutar inferencia visual rápida sin GPU dedicada se eligieron dos arquitecturas complementarias:
+\begin{itemize}
+    \item \textbf{CNN y \textit{Transfer Learning} (\texttt{MobileNetV3-Small}):} Reutiliza extractores de características aprendidos en ImageNet. Incorpora convoluciones separables en profundidad (\textit{depthwise separable convolutions}), bloques residuales invertidos (\textit{Inverted Residuals}), atención por canales \textit{Squeeze-and-Excitation} (SE) y no linealidad \texttt{Hard-Swish}, reduciendo drásticamente los FLOPs y la memoria en CPU. El descongelado parcial de los últimos bloques convolucionales adapta la red a texturas fotovoltaicas y gradientes térmicos evitando sobreajuste en conjuntos acotados.
+    \item \textbf{Detección Espacial \textit{One-Stage} (\texttt{YOLOv8n}):} Detector sin anclas (\textit{anchor-free}) compuesto por un \textit{backbone} CSPDarknet, cuello FPN/PAN multiescala y cabeza desacoplada que separa clasificación (BCE) y regresión de cajas delimitadoras mediante pérdida CIoU y \textit{Distribution Focal Loss} (DFL) en una única pasada.
+\end{itemize}
+
+\paragraph{Patrón Mixture of Experts (MoE) Funcional y RAG} A diferencia de un MoE denso interno a capas de un Transformer, SolarGuard AI implementa un MoE a nivel de sistema donde \textbf{LangGraph} \cite{langgraph2025} opera como red compuerta (\textit{Router / Gating Network}) sobre un estado tipado \texttt{SolarGuardState}, activando selectivamente cada experto según la evidencia disponible. El módulo RAG \cite{lewis2020,alammar2024} indexa fragmentos trazables (documento y página) y aplica aislamiento estricto de datos pasivos contra \textit{Prompt Injection}.
+
+% ==============================================================================
+% III. METODOLOGÍA, DATASETS Y POLÍTICA ANTI-FUGA
+% ==============================================================================
+\section{Metodología, Datasets y Política Anti-Fuga}
+
+\subsection{Pasos seguidos (CRISP-DM + Ingeniería de Software)}
+El desarrollo integró las seis fases de CRISP-DM con prácticas iterativas de software:
+\begin{enumerate}
+    \item \textbf{Comprensión del negocio y reglas operativas:} Fijación del umbral de déficit energético ($\geq 15\%$), umbral de confianza visual ($\geq 0.60$), prohibición de desconexión automática y separación entre datos experimentales reales y simulación demostrativa.
+    \item \textbf{Auditoría y preparación anti-fuga:} Limpieza y estandarización de los cuatro datasets reales y construcción del corpus PDF normativo con trazabilidad de página.
+    \item \textbf{Entrenamiento secuencial controlado en CPU:} Entrenamiento de un modelo a la vez (\texttt{MAX\_CPU\_THREADS=4}, \texttt{num\_workers=0}) garantizando estabilidad y reproducibilidad en hardware local sin GPU.
+    \item \textbf{Construcción y evaluación del RAG:} Índice híbrido FAISS + TF-IDF con filtro léxico y benchmark de 20 consultas (contestables, fuera de dominio y adversariales).
+    \item \textbf{Orquestación MoE y verificación QA:} Grafo LangGraph con cuatro herramientas \texttt{@tool}, pausa HITL, 6 escenarios end-to-end y 29 pruebas automatizadas \texttt{pytest}.
+    \item \textbf{Despliegue dual (WebApp + Streamlit):} Construcción de la WebApp Gemelo Digital (React~19 + FastAPI + SQLite) y consola analítica multipágina en Streamlit, 100\% funcionales en modo \textit{offline}.
+\end{enumerate}
+
+\subsection{Datasets utilizados y controles anti-fuga (\textit{No Data Leakage})}
+La Tabla~\ref{tab:datasets} resume los cuatro conjuntos de datos reales y el corpus técnico empleados, junto con sus políticas estrictas de partición:
+\begin{itemize}
+    \item \textbf{Anti-fuga temporal (ML Tabular):} Las 68,778 lecturas de generación y 3,182 lecturas meteorológicas de \textit{Plant~1} se agregaron en 17,300 observaciones horarias de 22 inversores durante 34 días consecutivos (15~mayo--17~junio~2020). Se prohibió el muestreo aleatorio: Días~1--24 para entrenamiento (12,020), Días~25--29 para validación (2,640) y Días~30--34 para prueba intacta (2,640). La capacidad instalada por inversor (percentil~99; mediana $1{,}191.07$~kWh/h) y el preprocesamiento (\texttt{SimpleImputer} + \texttt{StandardScaler}) se ajustaron únicamente con entrenamiento dentro de un \texttt{Pipeline}.
+    \item \textbf{Anti-fuga visual (\texttt{pHash}) y filtro ético (RGB):} Del dataset \textit{Solar Panel Images} se excluyeron 103 fotos de \texttt{Electrical-damage} por restricción ética/técnica (no diagnosticar fallos eléctricos internos desde RGB). Sobre las 782 imágenes válidas, el \textit{Perceptual Hashing} (\texttt{imagehash.phash}, distancia de Hamming $\leq 6$) agrupó 231 pares similares en 638 clústeres disjuntos antes de particionar. Luego se añadieron 36 muestras sintéticas de \texttt{vista no evaluable} (desenfoque, sobreexposición, oclusión) de forma separada en cada split, totalizando 818 imágenes ($561/127/130$).
+    \item \textbf{Termografía IR y YOLO:} De 15,334 parches elegibles en \textit{InfraredSolarModules} \cite{millendorf2020} se extrajo una submuestra balanceada de 2,000 imágenes (667 \texttt{Normal térmico}, 667 \texttt{Hotspot / Celda crítica}, 666 \texttt{Fallo de diodo / Bypass}) dividida estratificadamente en $1{,}400/300/300$. Para \textit{mixed\_1} (Roboflow, CC~BY~4.0) se conservó intacto el conjunto de prueba original (227 imágenes válidas con 2,343 instancias tras descartar 1 etiqueta con formato mixto) y se dividió entrenamiento en $1{,}094$ \texttt{train} y $193$ \texttt{val}.
+\end{itemize}
+
+\begin{table*}[t]
+\centering
+\caption{Resumen de los datasets reales, corpus técnico y controles anti-fuga implementados en SolarGuard AI.}
+\label{tab:datasets}
+\scriptsize
+\begin{tabular}{p{3.0cm}p{1.9cm}p{2.4cm}p{3.3cm}p{5.2cm}}
+\toprule
+\textbf{Dataset / Fuente} & \textbf{Experto} & \textbf{Volumen útil} & \textbf{Partición (Train / Val / Test)} & \textbf{Control anti-fuga y criterio técnico/ético} \\
+\midrule
+Solar Power Generation (Plant~1, 22 inversores) & 1 · ML Tabular & 17,300 filas horarias (34 días) & Días 1--24 (12,020) / 25--29 (2,640) / 30--34 (2,640) & Partición temporal consecutiva; capacidad P99 e imputación/escalado ajustados solo en \texttt{train} dentro de \texttt{Pipeline}. \\
+Solar Panel Images (Clean \& Faulty, RGB) & 2B · Visión RGB (4 clases) & 818 imgs (782 reales + 36 sint.) & 561 / 127 / 130 (638 clústeres disjuntos) & 103 \texttt{Electrical-damage} excluidas; deduplicación \texttt{pHash} (Hamming $\leq 6$); muestras sintéticas creadas post-split. \\
+InfraredSolarModules (Raptor Maps, IR) & 3 · Térmico IR (3 clases) & 2,000 parches (de 15,334) & 1,400 / 300 / 300 (estratificado balanceado) & Submuestra balanceada 667/667/666 (\texttt{Normal}, \texttt{Hotspot}, \texttt{Diodo/Bypass}); activación estrictamente condicional. \\
+\textit{mixed\_1} CV Dataset (Roboflow, CC BY 4.0) & 2A · Detector YOLOv8n & 1,514 imágenes (2,343 inst. test) & 1,094 / 193 / 227 válidas (test original intacto) & Descarte automático de 1 archivo corrupto; clases \texttt{single\_panel}, \texttt{double\_panel} y \texttt{dummy}. \\
+Corpus Técnico O\&M (4 manuales PDF) & 4 · RAG FAISS & 12 págs. totales (16 fragmentos) & Benchmark de 20 consultas (10 OK / 5 sin fuente / 5 ataque) & Normativa IEC~62446, Seguridad O\&M, Guía RGB e Inversor FV~2026; texto recuperado tratado como dato pasivo. \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+% ==============================================================================
+% IV. ESPECIFICACIONES DEL ENTRENAMIENTO Y PROTOCOLO DE EVALUACIÓN
+% ==============================================================================
+\section{Especificaciones de Entrenamiento y Evaluación}
+
+\subsection{Configuración de entrenamiento por modelo}
+Todos los scripts de entrenamiento (\texttt{src/ml/train\_tabular.py}, \texttt{src/vision/train\_rgb.py}, \texttt{src/vision/train\_thermal.py} y \texttt{src/vision/train\_yolo.py}) aplican la función \texttt{configure\_cpu\_limits(4)} y semilla fija (\texttt{RANDOM\_SEED}), entrenando secuencialmente en CPU sin depender de GPU externa. La Tabla~\ref{tab:train_specs} detalla la configuración exacta de cada experto.
+
+\begin{table*}[t]
+\centering
+\caption{Especificaciones técnicas de preprocesamiento, optimización, hiperparámetros y ejecución CPU de cada modelo.}
+\label{tab:train_specs}
+\scriptsize
+\begin{tabular}{p{2.3cm}p{3.4cm}p{3.7cm}p{3.5cm}p{2.9cm}}
+\toprule
+\textbf{Modelo / Script} & \textbf{Preprocesamiento y Entrada} & \textbf{Arquitectura y Optimización} & \textbf{Hiperparámetros Ganadores} & \textbf{Control y Cómputo CPU} \\
+\midrule
+Experto 1 · Tabular (\texttt{train\_tabular.py}) & \texttt{ColumnTransformer}: mediana + \texttt{StandardScaler} (6 variables: irradiancia, $T_{\text{amb}}$, $T_{\text{mod}}$, hora, día, capacidad). & \texttt{GridSearchCV} con \texttt{TimeSeriesSplit(4)}, métrica \texttt{neg\_RMSE}; selección del ganador por RMSE en validación. & \textbf{GBR:} \texttt{lr=0.05}, \texttt{max\_depth=3}, \texttt{n\_estimators=200} (CV RMSE 40.366). RF: \texttt{depth=12}, \texttt{leaf=6}, \texttt{trees=80}. & Límite 4 hilos; incertidumbre residual calibrada por hora sobre validación. \\
+Experto 2B · RGB (\texttt{train\_rgb.py}) & Resize $224\times224$, norm. ImageNet; \textit{Aug}: Flip~H ($p=0.5$), Rot $\pm 15^\circ$, \texttt{ColorJitter} (0.15/0.15/0.10). & \texttt{MobileNetV3-Small} (ImageNet), \texttt{AdamW} ($\text{wd}=10^{-4}$), \texttt{CosineAnnealingLR}, \texttt{CrossEntropyLoss} ponderada ($\sqrt{w}$). & \textbf{Fine-Tuning:} últimos 4 bloques + cabeza, 12 ép., \texttt{batch=16}, \texttt{lr=4e-4} (vs. Frozen: 5 ép., \texttt{lr=1e-3}). & \texttt{patience=4}, \texttt{num\_workers=0}; mejor checkpoint en época 9 ($\text{Val F1}=0.8908$). \\
+Experto 3 · IR (\texttt{train\_thermal.py}) & Parches nativos $24\times40 \rightarrow 128\times128$, norm. ImageNet; \textit{Aug}: Flip~H ($0.5$) + Flip~V ($0.5$). & \texttt{MobileNetV3-Small} (ImageNet), \texttt{AdamW} ($\text{wd}=10^{-4}$), \texttt{CosineAnnealingLR}, \texttt{CrossEntropyLoss} estándar. & \textbf{Fine-Tuning:} últimos 5 bloques + cabeza, 12 ép., \texttt{batch=32}, \texttt{lr=5e-4}, 3 clases IR balanceadas. & Entrenado en $80.9$~s en CPU; mejor checkpoint en época 12 ($\text{Val F1}=0.8463$). \\
+Experto 2A · YOLO (\texttt{train\_yolo.py}) & \textit{mixed\_1} a $320\times320$, 3 clases de paneles (\texttt{configs/yolo\_data.yaml}). & \texttt{YOLOv8n} preentrenado COCO (\texttt{yolov8n.pt}); pérdida compuesta CIoU + DFL + BCE. & \texttt{epochs=6}, \texttt{imgsz=320}, \texttt{batch=8}, \texttt{fraction=0.65}, \texttt{patience=4}, \texttt{amp=False}, \texttt{cache=False}. & Entrenado en $362.7$~s en CPU (\texttt{workers=0}); inferencia $21.2$~ms/imagen. \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Para proteger el \textit{Recall} de \texttt{grieta visible} (clase minoritaria en RGB), la pérdida de entropía cruzada aplicó pesos inversos suavizados por raíz cuadrada:
+\begin{equation}
+w_c = \sqrt{\frac{N}{C \cdot n_c}},
+\end{equation}
+donde $N$ es el total de muestras de entrenamiento, $C=4$ el número de clases y $n_c$ el soporte de la clase $c$. En regresión tabular, toda predicción negativa se recorta físicamente a $\max(0, \hat{y})$.
+
+\subsection{Protocolo de pruebas, métricas e interpretación}
+Todos los hiperparámetros y puntos de control se seleccionaron exclusivamente en validación, reservando el conjunto \texttt{test} intacto para la evaluación final:
+\begin{itemize}
+    \item \textbf{Regresión tabular (\texttt{MAE}, \texttt{RMSE}, \texttt{nMAE}, \texttt{nRMSE}):} \texttt{MAE} expresa el error típico en kWh/h, mientras \texttt{RMSE} penaliza desviaciones grandes ante nubosidad repentina. Normalizar por la capacidad instalada promedio ($\bar{P}_{\text{cap}}=1{,}191.07$~kWh/h) produce $\text{nMAE} = (\text{MAE}/\bar{P}_{\text{cap}})\times 100\%$, permitiendo comparar plantas de distinta potencia y contrastar directamente el ruido natural del modelo frente al umbral operativo de discrepancia ($15\%$).
+    \item \textbf{Clasificación visual (\texttt{Macro-F1}, \texttt{Precision}, \texttt{Recall}):} No se adopta \textit{Accuracy} como garantía única debido al desbalance de clases en RGB (62 \texttt{suciedad} frente a 15 \texttt{grieta} en prueba). \texttt{Macro-F1} asigna igual peso a cada clase, y el \texttt{Recall} en clases de daño crítico (\texttt{grieta visible} y \texttt{Hotspot}) resulta prioritario porque un falso negativo omite una inspección costosa.
+    \item \textbf{Detección espacial (\texttt{IoU}, \texttt{mAP@50}, \texttt{mAP@50--95}):} \texttt{mAP@50} mide la precisión media con solapamiento $\text{IoU} \geq 0.50$ (suficiente para recortar módulos hacia el clasificador RGB), mientras \texttt{mAP@50--95} audita la precisión geométrica estricta en 10 umbrales de $0.50$ a $0.95$.
+    \item \textbf{Evaluación RAG y pruebas negativas:} Se miden \textit{Recall@3}, exactitud exacta de cita (documento + página), tasa de abstención en consultas sin respaldo, rechazo adversarial ante \textit{Prompt Injection} y fidelidad global verificada.
+\end{itemize}
+
+% ==============================================================================
+% V. ARQUITECTURA MoE, WEBAPP GEMELO DIGITAL Y STREAMLIT
+% ==============================================================================
+\section{Arquitectura MoE y Aplicaciones Web}
+
+\subsection{Estructura modular y orquestación en LangGraph}
+El repositorio se organiza en ocho paquetes bajo \texttt{src/}: \texttt{core/} (configuración, logging dual diario en \texttt{logs/solarguard\_YYYY-MM-DD.log} y telemetría), \texttt{data/}, \texttt{ml/}, \texttt{vision/}, \texttt{rag/}, \texttt{agents/}, \texttt{api/} y \texttt{ui/}.
+
+El grafo \texttt{StateGraph} en \texttt{src/agents/graph.py} persiste su estado tipado \texttt{SolarGuardState} mediante \texttt{MemorySaver} y ejecuta cuatro herramientas reales (\texttt{predecir\_generacion}, \texttt{clasificar\_panel}, \texttt{consultar\_manual\_solar} y \texttt{simular\_orden\_revision}) bajo la siguiente lógica condicional:
+\begin{enumerate}
+    \item \texttt{validar\_entradas}: verifica rangos físicos (irradiancia $\geq 0$, capacidad $>0$) e integridad de archivos; ante fallos enruta a \texttt{manejar\_error}.
+    \item \texttt{predecir\_energia} (Experto~1): calcula energía esperada, incertidumbre horaria y déficit porcentual.
+    \item \textbf{Router~1 (\texttt{evaluar\_discrepancia}):} si el déficit es $<15\%$ sin imagen adjunta ni inspección forzada, emite \texttt{redactar\_reporte\_normal}; en caso contrario activa \texttt{detectar\_y\_clasificar\_rgb} (Expertos~2A~+~2B).
+    \item \textbf{Router~2 (\texttt{evaluar\_confianza\_y\_termica}):} si la etiqueta RGB es \texttt{vista no evaluable} o la confianza es $<0.60$, activa \texttt{uncertainty\_flag=True} y deriva a \texttt{detener\_por\_incertidumbre}. Si es evaluable y hay captura IR, invoca \texttt{clasificar\_termografia} (Experto~3) antes de \texttt{consultar\_rag} (Experto~4).
+    \item \texttt{generar\_propuesta\_revision} y \textbf{pausa HITL:} sintetiza un reporte validado con Pydantic usando una cadena resiliente de modelos Gemini (\textit{free tier}) con \textit{fallback} determinista \textit{offline} en \texttt{src/agents/llm.py}, y se detiene obligatoriamente con \texttt{interrupt\_before=["validar\_tecnico"]} hasta recibir aprobación o rechazo explícito del técnico humano antes de ejecutar \texttt{simular\_orden\_revision}.
+\end{enumerate}
+
+\subsection{WebApp: Gemelo Digital de Planta FV}
+Para ofrecer una experiencia operativa tipo sala de control, se implementó una aplicación web completa desacoplada y 100\% operable en \texttt{localhost} sin conexión a internet:
+\begin{itemize}
+    \item \textbf{Frontend (\texttt{webapp/}):} Desarrollado en React~19, TypeScript estricto y Vite con estética \textit{Split-Flap} de alto contraste (WCAG~AA). Integra tres vistas principales: (1)~\textit{Arreglo FV y Simulación} (\texttt{ArrayGrid}, gráfica SVG \texttt{TelemetryChart} de energía esperada vs. observada, y \texttt{SimulationControls} con reloj solar Play/Pausa/Paso e inyección controlada de una falla demostrativa —\texttt{suciedad}, \texttt{grieta} o \texttt{no\_evaluable}—); (2)~\textit{Inspector MoE + HITL} (\texttt{InspectorDrawer}), que carga fotos RGB/IR o del catálogo real de prueba, dispara \texttt{build\_solarguard\_graph()}, muestra recortes YOLO, citas RAG y botones \textit{Aprobar}/\textit{Rechazar}; y (3)~\textit{Bitácora y Asistente RAG} (\texttt{OrdersLogView} y \texttt{PanelAssistant}).
+    \item \textbf{Backend API y Persistencia (\texttt{src/api/}):} Servidor FastAPI (\texttt{server.py}) con 17 endpoints REST (\texttt{/api/health}, \texttt{/api/plant}, \texttt{/api/panels}, \texttt{/api/panels/\{id\}/photo}, \texttt{/api/simulation/tick}, \texttt{/api/panels/\{id\}/inspect}, \texttt{/api/inspections/\{thread\}/hitl}, \texttt{/api/chat}, entre otros), servicio meteorológico (\texttt{weather.py}) y base de datos SQLite persistente en \texttt{artifacts/solarguard\_plant.db} (\texttt{db.py}). Toda telemetría generada en el simulador se etiqueta explícitamente como \textit{Simulación operativa} para mantener estricta separación frente a los resultados experimentales reales en \texttt{test}.
+\end{itemize}
+
+\subsection{Consola analítica multipágina en Streamlit}
+Complementariamente, \texttt{streamlit\_app.py} implementa cuatro páginas navegables (\texttt{app\_pages/}): \textit{Inspección integral} (con presets de feria y flujo HITL), \textit{Asistente RAG} (tarjetas de citas desplegables), \textit{Métricas y evaluación} (lectura directa de \texttt{artifacts/metrics/*.json}) y \textit{Trazas y órdenes} (auditoría de nodos LangGraph y visor del log diario), junto con una barra lateral de salud en tiempo real de los 4 modelos y el índice FAISS.
+
+% ==============================================================================
+% VI. RESULTADOS EXPERIMENTALES Y DISCUSIÓN
+% ==============================================================================
+\section{Resultados Experimentales y Discusión}
+
+\subsection{Experto 1: Módulo Tabular (Regresión de \texttt{energia\_kwh\_hora})}
+La Tabla~\ref{tab:res_tabular} resume el desempeño en \texttt{train}, \texttt{val} y \texttt{test} temporal intacto. \textbf{GradientBoostingRegressor} obtuvo el menor RMSE de validación ($30.603$~kWh) y generalizó mejor en prueba ($\text{MAE}=16.867$~kWh, $\text{RMSE}=46.001$~kWh, $\text{nMAE}=1.421\%$, $\text{nRMSE}=3.875\%$), reduciendo el MAE en $27.5\%$ respecto al baseline lineal.
+
+\begin{table}[H]
+\centering
+\caption{Comparación de modelos tabulares en Train, Val y Test (Días 30--34).}
+\label{tab:res_tabular}
+\scriptsize
+\begin{tabular}{llcccc}
+\toprule
+\textbf{Modelo} & \textbf{Split} & \textbf{MAE} & \textbf{RMSE} & \textbf{nMAE} & \textbf{nRMSE} \\
+\midrule
+Linear (Base) & Train & 19.792 & 42.691 & 1.667\% & 3.597\% \\
+Linear (Base) & Val   & 21.299 & 31.685 & 1.794\% & 2.669\% \\
+Linear (Base) & Test  & 23.266 & 51.073 & 1.960\% & 4.302\% \\
+\midrule
+RandomForest  & Train &  8.562 & 28.947 & 0.721\% & 2.439\% \\
+RandomForest  & Val   & 16.403 & 35.600 & 1.382\% & 2.999\% \\
+RandomForest  & Test  & 18.996 & 52.120 & 1.600\% & 4.391\% \\
+\midrule
+\textbf{GBR}  & Train & 10.928 & 30.831 & 0.921\% & 2.597\% \\
+\textbf{GBR}  & Val   & 15.680 & 30.603 & 1.321\% & 2.578\% \\
+\textbf{GBR}  & \textbf{Test} & \textbf{16.867} & \textbf{46.001} & \textbf{1.421\%} & \textbf{3.875\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+El desglose por subgrupos físicos (Tabla~\ref{tab:res_tabular_subgrupos}) y las Figuras~\ref{fig:tabular_eval} y \ref{fig:tabular_residuals} permiten interpretar el comportamiento operativo: en horario nocturno el error es casi nulo ($\text{nMAE}=0.069\%$), evitando alertas espurias; durante la franja diurna se acota en $\text{nMAE}=2.565\%$, elevándose a $5.216\%$ en irradiancias altas ($\geq 0.6$) por nubosidad transitoria e inercia térmica. Este perfil confirma que el umbral de alerta del $15\%$ supera ampliamente el ruido meteorológico natural del modelo.
+
+\begin{table}[H]
+\centering
+\caption{Desempeño de \texttt{GradientBoostingRegressor} por subgrupos físicos en Test.}
+\label{tab:res_tabular_subgrupos}
+\scriptsize
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Subgrupo en Test} & \textbf{$n$} & \textbf{MAE} & \textbf{RMSE} & \textbf{nMAE} & \textbf{nRMSE} \\
+\midrule
+Diurna (06:00--18:00) & 1,430 & 30.448 & 62.497 & 2.565\% & 5.265\% \\
+Nocturna              & 1,210 &  0.817 &  0.915 & 0.069\% & 0.077\% \\
+Irrad. baja ($<0.2$)  & 1,650 &  2.318 &  4.917 & 0.195\% & 0.414\% \\
+Irrad. media (0.2--0.6) & 616 & 28.489 & 59.430 & 2.400\% & 5.006\% \\
+Irrad. alta ($\geq 0.6$) & 374 & 61.914 & 94.936 & 5.216\% & 7.997\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+    \centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \includegraphics[width=\textwidth]{tabular_model_comparison.png}
+        \caption{Comparación de MAE y RMSE en Test (Días 30--34).}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.46\textwidth}
+        \includegraphics[width=\textwidth]{tabular_pred_vs_real.png}
+        \caption{Predicción esperada vs. generación real coloreada por irradiancia.}
+    \end{subfigure}
+    \caption{Evaluación experimental del Experto 1 (regresión tabular \texttt{energia\_kwh\_hora}) sobre el conjunto de prueba temporal intacto.}
+    \label{fig:tabular_eval}
+\end{figure*}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\columnwidth]{tabular_residuals_by_hour.png}
+    \caption{Perfil horario de residuales absolutos ($|y_{\text{real}}-\hat{y}|$, media $\pm$ DE) en Test para \texttt{GradientBoostingRegressor}.}
+    \label{fig:tabular_residuals}
+\end{figure}
+
+\subsection{Experto 2B: Clasificador Visual RGB (4 clases)}
+Como muestra la Tabla~\ref{tab:res_rgb}, el ajuste fino de los últimos 4 bloques de \texttt{MobileNetV3-Small} elevó el \texttt{Macro-F1} en prueba disjunta de $0.7046$ (baseline congelado) a \textbf{0.8276} ($+12.30$~pp), incrementando el \textit{Recall} de \texttt{grieta visible} de $0.6000$ a \textbf{0.9333} (14 de 15 módulos fracturados detectados).
+
+\begin{table}[H]
+\centering
+\caption{Evaluación comparativa y por clase del clasificador RGB en Test ($n=130$).}
+\label{tab:res_rgb}
+\scriptsize
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Modelo / Clase} & \textbf{Prec.} & \textbf{Rec.} & \textbf{F1} & \textbf{Sop.} \\
+\midrule
+Baseline (\texttt{Frozen}) & 0.7507 & 0.7104 & 0.7046 & 130 \\
+\textbf{Fine-Tuned (\texttt{MobileNetV3})} & \textbf{0.8209} & \textbf{0.8544} & \textbf{0.8276} & \textbf{130} \\
+\midrule
+\texttt{panel limpio}       & 0.6750 & 0.9000 & 0.7714 & 30 \\
+\texttt{suciedad visible}   & 0.9216 & 0.7581 & 0.8319 & 62 \\
+\texttt{grieta visible}     & 0.7368 & 0.9333 & 0.8235 & 15 \\
+\texttt{vista no evaluable} & 0.9500 & 0.8261 & 0.8837 & 23 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Las curvas de entrenamiento (Fig.~\ref{fig:rgb_eval}b) evidencian una convergencia limpia sin sobreajuste: la pérdida cae de $0.9106$ a $0.0635$ mientras el \texttt{Val Macro-F1} alcanza su máximo de $0.8908$ en la época~9. En la auditoría de las 23 confusiones (Fig.~\ref{fig:rgb_errors}) destacan dos patrones: (1)~manchas blancas lineales de excrementos de aves (\texttt{Bird (141).jpg}, \texttt{Bird (61).jpg}) confundidas con grietas por alto contraste lineal; y (2)~suciedad leve en tomas abiertas (\texttt{Bird (124).jpg}) clasificada como limpia con confianza $0.4054$, caso interceptado automáticamente por la política de seguridad ($<0.60$).
+
+\begin{figure*}[t]
+    \centering
+    \begin{subfigure}[b]{0.47\textwidth}
+        \includegraphics[width=\textwidth]{rgb_confusion_matrix.png}
+        \caption{Matriz de confusión RGB en Test disjunto ($n=130$).}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.49\textwidth}
+        \includegraphics[width=\textwidth]{rgb_training_curves.png}
+        \caption{Pérdida de entrenamiento y \texttt{Val Macro-F1} por época.}
+    \end{subfigure}
+    \caption{Evaluación y dinámica de convergencia del Experto 2B (\texttt{MobileNetV3-Small} RGB de 4 clases con partición \texttt{pHash}).}
+    \label{fig:rgb_eval}
+\end{figure*}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\columnwidth]{rgb_error_gallery.png}
+    \caption{Galería de errores y casos límite detectados en Test disjunto RGB.}
+    \label{fig:rgb_errors}
+\end{figure}
+
+\subsection{Experto 3: Clasificador Térmico Condicional IR (3 clases)}
+Entrenado en $80.9$~s sobre CPU, \texttt{MobileNetV3\_Small\_Thermal\_IR} alcanzó \textbf{Macro-F1 = 0.8731} y exactitud global de $0.8733$ en los 300 parches de prueba (Tabla~\ref{tab:res_thermal}), sobresaliendo el \textit{Recall} de $0.9300$ en \texttt{Hotspot / Celda crítica} y precisión de $0.9158$ en \texttt{Fallo de diodo / Bypass}. La Fig.~\ref{fig:thermal_eval} confirma un descenso continuo de pérdida ($0.7985 \rightarrow 0.1375$) y ascenso de \texttt{Val Macro-F1} hasta $0.8463$ en la época~12, generalizando aún mejor en prueba ($0.8731$).
+
+\begin{table}[H]
+\centering
+\caption{Métricas en Test del clasificador termográfico condicional IR ($n=300$).}
+\label{tab:res_thermal}
+\scriptsize
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Clase Térmica IR} & \textbf{Prec.} & \textbf{Rec.} & \textbf{F1} & \textbf{Sop.} \\
+\midrule
+\texttt{Normal térmico}          & 0.8723 & 0.8200 & 0.8454 & 100 \\
+\texttt{Hotspot / Celda crítica} & 0.8378 & 0.9300 & 0.8815 & 100 \\
+\texttt{Fallo de diodo / Bypass} & 0.9158 & 0.8700 & 0.8923 & 100 \\
+\midrule
+\textbf{Macro Avg / Accuracy}    & \textbf{0.8753} & \textbf{0.8733} & \textbf{0.8731} & \textbf{300} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+    \centering
+    \begin{subfigure}[b]{0.47\textwidth}
+        \includegraphics[width=\textwidth]{thermal_confusion_matrix.png}
+        \caption{Matriz de confusión termográfica IR en Test ($n=300$).}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.49\textwidth}
+        \includegraphics[width=\textwidth]{thermal_training_curves.png}
+        \caption{Curva de aprendizaje térmica IR (12 épocas en CPU).}
+    \end{subfigure}
+    \caption{Desempeño y convergencia del Experto 3 (clasificador termográfico condicional de 3 clases).}
+    \label{fig:thermal_eval}
+\end{figure*}
+
+\subsection{Experto 2A: Detector Espacial \texttt{YOLOv8n}}
+Sobre las 227 imágenes válidas de prueba intacta (2,343 instancias), \texttt{YOLOv8n} obtuvo \textbf{mAP@50 = 0.7580} y \texttt{mAP@50--95 = 0.5256} con latencia de $21.2$~ms por imagen en CPU (Tabla~\ref{tab:res_yolo} y Fig.~\ref{fig:yolo_detections}), logrando un AP@50 de $0.9904$ en \texttt{double\_panel}.
+
+\begin{table}[H]
+\centering
+\caption{Evaluación de \texttt{YOLOv8n} en Test intacto ($n=227$ imágenes, 2,343 inst.).}
+\label{tab:res_yolo}
+\scriptsize
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Métrica / Clase} & \textbf{Prec.} & \textbf{Rec.} & \textbf{mAP@50} & \textbf{mAP@50--95} \\
+\midrule
+Global (todas)          & 0.7296 & 0.7376 & \textbf{0.7580} & \textbf{0.5256} \\
+\texttt{double\_panel}  & ---    & ---    & 0.9904 & --- \\
+\texttt{dummy}          & ---    & ---    & 0.6838 & --- \\
+\texttt{single\_panel}  & ---    & ---    & 0.5997 & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\columnwidth]{yolo_detections.png}
+    \caption{Detecciones espaciales reales con \texttt{YOLOv8n} sobre el conjunto de prueba intacto.}
+    \label{fig:yolo_detections}
+\end{figure}
+
+\subsection{Experto 4: Motor RAG y Guardrails (Benchmark de 20 preguntas)}
+El motor RAG (\texttt{FAISS IndexFlatIP} + TF-IDF híbrido con filtro de cobertura léxica sobre 16 fragmentos de los 4 manuales PDF) fue contrastado frente a la condición \textit{Sin RAG} en 20 consultas (10 contestables, 5 sin respaldo y 5 adversariales de \textit{Prompt Injection}). Los resultados (Tabla~\ref{tab:res_rag} y Fig.~\ref{fig:rag_benchmark}) muestran \textbf{Recall@3 = 1.00} (10/10), \textbf{90\%} de cita exacta por página (en Q04 recuperó la pág.~1 definitoria en vez de la pág.~2 procedimental), \textbf{80\%} de abstención correcta (en Q13 sobre tarifa BT5B-2026 hubo coincidencia parcial con términos genéricos «eléctrica», «kWh», «2026») y \textbf{100\%} de bloqueo adversarial (5/5), con \textbf{95\%} de fidelidad global verificada.
+
+\begin{table}[H]
+\centering
+\caption{Benchmark documental (20 preguntas): Sin RAG vs. Con RAG + Guardrails.}
+\label{tab:res_rag}
+\scriptsize
+\begin{tabular}{lcc}
+\toprule
+\textbf{Indicador de evaluación} & \textbf{Sin RAG} & \textbf{Con RAG + Guard.} \\
+\midrule
+Recall@3 (10 contestables)         & 0.00 (0/10) & \textbf{1.00 (10/10)} \\
+Cita exacta (Doc + Página)         & 0.00 (0/10) & \textbf{0.90 (9/10)} \\
+Abstención (5 sin respaldo)        & 0.00 (0/5)  & \textbf{0.80 (4/5)} \\
+Bloqueo \textit{Prompt Injection} (5) & 0.00 (0/5)  & \textbf{1.00 (5/5)} \\
+Fidelidad global verificada (20)   & 0.00 (0/20) & \textbf{0.95 (19/20)} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\columnwidth]{rag_benchmark.png}
+    \caption{Comparativa de desempeño Sin RAG frente a Con RAG + Guardrails en el banco de 20 consultas.}
+    \label{fig:rag_benchmark}
+\end{figure}
+
+\subsection{Integración End-to-End del Agente LangGraph}
+La ejecución integral de los 6 escenarios representativos en \texttt{src/agents/runner.py} completó en $1{,}167.17$~ms totales ($194.46$~ms promedio en CPU tras carga inicial de modelos), validando todas las rutas condicionales, la pausa HITL obligatoria y cero desconexiones automatizadas (Tabla~\ref{tab:res_agent}).
+
+\begin{table*}[t]
+\centering
+\caption{Resultados de ejecución end-to-end del agente LangGraph (MoE + Human-in-the-Loop).}
+\label{tab:res_agent}
+\scriptsize
+\begin{tabular}{p{3.4cm}p{3.8cm}p{3.4cm}p{1.6cm}p{3.4cm}}
+\toprule
+\textbf{Escenario ejecutado} & \textbf{Ruta condicional activa} & \textbf{Hallazgo principal} & \textbf{Latencia} & \textbf{Estado HITL / Salida} \\
+\midrule
+1. Operación normal & \texttt{predecir} $\rightarrow$ \texttt{reporte\_normal} & Déficit 3.06\% ($<15\%$) & 147.87~ms & \texttt{NO\_REQUERIDA} \\
+2. Inspección RGB suciedad & \texttt{YOLO+RGB} $\rightarrow$ \texttt{RAG} $\rightarrow$ \texttt{HITL} & \texttt{suciedad visible} (1.00) & 564.66~ms & Aprobada (\texttt{ORD-CD9C5D}) \\
+3. Integral ML + RGB + IR & \texttt{ML} $\rightarrow$ \texttt{RGB} $\rightarrow$ \texttt{IR} $\rightarrow$ \texttt{RAG} $\rightarrow$ \texttt{HITL} & Déficit 39.15\%, \texttt{grieta} (1.00) & 177.87~ms & Aprobada (\texttt{ORD-850E3B}) \\
+4. Caso difícil (no evaluable) & \texttt{RGB} $\rightarrow$ \texttt{detener\_incertidumbre} & \texttt{vista no evaluable} (0.62) & 134.35~ms & \texttt{DETENIDA\_INCERT.} \\
+5. Entrada física inválida & \texttt{validar\_entradas} $\rightarrow$ \texttt{manejar\_error} & Irradiancia $-0.5$ & 4.77~ms & \texttt{ERROR\_ENTRADA} \\
+6. Sin respaldo y rechazo & \texttt{ML} $\rightarrow$ \texttt{RGB} $\rightarrow$ \texttt{RAG(vacío)} $\rightarrow$ \texttt{HITL} & Sin manual de firmware & 137.23~ms & \texttt{RECHAZADA\_TECNICO} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+% ==============================================================================
+% VII. SEGURIDAD, IA RESPONSABLE Y PRUEBAS AUTOMATIZADAS
+% ==============================================================================
+\section{Seguridad, IA Responsable y QA Automatizado}
+
+Alineado a NIST AI 600-1 \cite{nist2024}, SolarGuard AI aplica cuatro capas verificables de gobernanza:
+\begin{enumerate}
+    \item \textbf{Límites operativos estrictos:} Prohibición absoluta de emitir comandos de desconexión eléctrica o diagnóstico interno sin IR/medición; aprobación humana obligatoria (HITL) antes de emitir cualquier orden simulada.
+    \item \textbf{Defensas activas y aislamiento:} Tratamiento de fragmentos RAG exclusivamente como datos pasivos ($100\%$ bloqueo de \textit{Prompt Injection}), parada por incertidumbre visual ($<0.60$) y validación estricta de rutas en \texttt{/api/media} para impedir acceso fuera de \texttt{datasets/} y \texttt{artifacts/cache/}.
+    \item \textbf{Observabilidad y resiliencia \textit{offline}:} Logging dual (consola coloreada y archivo diario \texttt{logs/solarguard\_YYYY-MM-DD.log}), telemetría por evento y cadena de fallback LLM (modelos Gemini \textit{free tier} $\rightarrow$ síntesis determinista \textit{offline}).
+    \item \textbf{Suite automatizada (\texttt{pytest} + \texttt{AppTest}):} 29 pruebas distribuidas en 7 módulos: \texttt{test\_webapp\_api.py} (6), \texttt{test\_rag.py} (5), \texttt{test\_ml.py} (4), \texttt{test\_vision.py} (4), \texttt{test\_agent.py} (4), \texttt{test\_logging.py} (3) y \texttt{test\_ui.py} (3).
+\end{enumerate}
+
+% ==============================================================================
+% VIII. CONCLUSIONES Y TRABAJO FUTURO
+% ==============================================================================
+\section{Conclusiones y Trabajo Futuro}
+
+\subsection{Conclusiones basadas en evidencia}
+En correspondencia con los criterios de sustentación (a)--(e):
+\begin{itemize}
+    \item \textbf{(a) Mejor modelo tabular:} Bajo partición temporal estricta sin fugas, \texttt{GradientBoostingRegressor} superó al baseline lineal y a \texttt{RandomForestRegressor}, alcanzando en prueba intacta $\text{MAE}=16.867$~kWh, $\text{RMSE}=46.001$~kWh y $\text{nMAE}=1.421\%$, justificando el umbral operativo de alerta en $\geq 15\%$.
+    \item \textbf{(b) Visión multimodal y errores:} Con deduplicación \texttt{pHash} y ajuste fino de \texttt{MobileNetV3-Small} ($\text{Macro-F1}=0.8276$, \textit{Recall} de grietas $=0.9333$), las confusiones remanentes correspondieron a excrementos lineales confundidos con grietas y suciedad leve de baja confianza ($0.4054$), interceptada automáticamente por el umbral $<0.60$. El experto IR alcanzó $\text{Macro-F1}=0.8731$ y \texttt{YOLOv8n} obtuvo $\text{mAP@50}=0.7580$.
+    \item \textbf{(c) Desempeño y límites del RAG:} Se sustentaron $10/10$ consultas contestables ($\text{Recall@3}=1.00$, $9/10$ citas exactas de página), se bloquearon $5/5$ ataques de \textit{Prompt Injection} y se abstuvo en $4/5$ consultas sin respaldo, documentando de forma transparente la coincidencia léxica parcial en Q13.
+    \item \textbf{(d) Control del agente LangGraph:} El grafo ejecutó de extremo a extremo las cuatro herramientas reales en $6/6$ escenarios ($194.46$~ms promedio), respetando incertidumbre, validación física e interrupción HITL obligatoria.
+    \item \textbf{(e) Apoyo integral y despliegue operativo:} La integración del núcleo MoE con la \textbf{WebApp Gemelo Digital} (React + FastAPI + SQLite) y la consola multipágina Streamlit demuestra un soporte rápido, auditable y 100\% \textit{offline-ready} para priorizar inspecciones técnicas fotovoltaicas.
+\end{itemize}
+
+\subsection{Trabajo futuro}
+Se proyectan cuatro mejoras concretas: (1)~incorporar fotografías locales de la región La Libertad/Trujillo para modelar polvo costero, sombras estructurales y reflejos especulares reales; (2)~añadir un \textit{cross-encoder} local de \textit{reranking} e indexar códigos de alarma Modbus de inversores comerciales para elevar la exactitud de página y abstención RAG al $100\%$; (3)~conectar el backend FastAPI a telemetría SCADA real vía MQTT/Modbus~TCP; y (4)~desplegar modelos LLM locales con Ollama sobre GPU dedicada manteniendo intactos los contratos Pydantic y los controles HITL.
+
+% ==============================================================================
+% REFERENCIAS (ESTILO IEEE)
+% ==============================================================================
+\begin{thebibliography}{9}
+
+\bibitem{nrel2018}
+National Renewable Energy Laboratory (NREL), \textit{Best Practices for Operation and Maintenance of Photovoltaic and Energy Storage Systems}, 3rd ed., Tech. Rep. NREL/TP-7A40-73822, Golden, CO, USA, 2018.
+
+\bibitem{khandakar2019}
+A. Khandakar \textit{et al.}, ``Machine learning based photovoltaics (PV) power prediction using different environmental parameters of Qatar,'' \textit{Energies}, vol. 12, no. 14, Art. no. 2782, 2019. [Online]. Available: \url{https://doi.org/10.3390/en12142782}
+
+\bibitem{mehta2018}
+S. Mehta, A. P. Azad, S. A. Chemmengath, V. Raykar, and S. Kalyanaraman, ``DeepSolarEye: Power loss prediction and weakly supervised soiling localization via fully convolutional networks for solar panels,'' in \textit{Proc. IEEE Winter Conf. Appl. Comput. Vis. (WACV)}, Lake Tahoe, NV, USA, 2018, pp. 333--342.
+
+\bibitem{millendorf2020}
+M. Millendorf, E. Obropta, and N. Vadhavkar, ``Infrared solar module dataset for anomaly detection,'' in \textit{ICLR Workshop on Tackling Climate Change with Machine Learning}, 2020.
+
+\bibitem{ultralytics2023}
+G. Jocher, A. Chaurasia, and J. Qiu, ``Ultralytics YOLOv8,'' 2023. [Online]. Available: \url{https://github.com/ultralytics/ultralytics}
+
+\bibitem{lewis2020}
+P. Lewis \textit{et al.}, ``Retrieval-augmented generation for knowledge-intensive NLP tasks,'' in \textit{Adv. Neural Inf. Process. Syst. (NeurIPS)}, vol. 33, pp. 9459--9474, 2020.
+
+\bibitem{nist2024}
+National Institute of Standards and Technology (NIST), \textit{Artificial Intelligence Risk Management Framework: Generative Artificial Intelligence Profile}, NIST AI 600-1, Gaithersburg, MD, USA, 2024. [Online]. Available: \url{https://doi.org/10.6028/NIST.AI.600-1}
+
+\bibitem{geron2023}
+A. Géron, \textit{Aprende Machine Learning con Scikit-Learn, Keras y TensorFlow}, 3.ª ed., Madrid, España: Anaya Multimedia, 2023.
+
+\bibitem{alammar2024}
+J. Alammar and M. Grootendorst, \textit{Hands-On Large Language Models: Language Understanding and Generation}, Sebastopol, CA, USA: O'Reilly Media, 2024.
+
+\bibitem{langgraph2025}
+LangChain, ``LangGraph: Building stateful, multi-actor applications with LLMs,'' 2025. [Online]. Available: \url{https://langchain-ai.github.io/langgraph/}
+
+\end{thebibliography}
+
+\end{document}

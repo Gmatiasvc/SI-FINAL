@@ -30,6 +30,7 @@ from src.core.config import (
     ORDERS_DIR,
     SPLITS_DIR,
     VECTOR_STORE_DIR,
+    resolve_project_path,
 )
 from src.core.logging_config import get_daily_log_path, get_logger
 
@@ -71,7 +72,10 @@ def load_demo_presets() -> Dict[str, Dict[str, Any]]:
         sub = df[(df["split"] == "test") & (df["label"] == label)]
         if len(sub) == 0:
             sub = df[df["label"] == label]
-        return str(sub.iloc[0]["image_path"]) if len(sub) > 0 else ""
+        if len(sub) == 0:
+            return ""
+        resolved = resolve_project_path(str(sub.iloc[0]["image_path"]))
+        return str(resolved) if resolved.exists() else ""
 
     img_dirty = _pick(rgb_csv, "suciedad visible")
     img_crack = _pick(rgb_csv, "grieta visible")

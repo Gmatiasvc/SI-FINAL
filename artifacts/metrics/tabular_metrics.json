@@ -171,5 +171,5 @@
       "n_samples": 374
     }
   },
-  "model_artifact": "/home/gerardo/dev/python/SI-FINAL/artifacts/models/tabular_best_model.joblib"
+  "model_artifact": "artifacts/models/tabular_best_model.joblib"
 }

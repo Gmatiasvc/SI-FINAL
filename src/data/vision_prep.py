@@ -41,6 +41,8 @@ from src.core.config import (
     RGB_DATASET_DIR,
     RGB_FOLDER_MAPPING,
     SPLITS_DIR,
+    resolve_project_path,
+    to_project_relative,
 )
 from src.core.logging_config import get_logger
 from src.core.telemetry import track_event
@@ -162,7 +164,7 @@ def prepare_rgb_splits(
 
                 records.append(
                     {
-                        "image_path": str(img_path.resolve()),
+                        "image_path": to_project_relative(img_path),
                         "raw_folder": raw_class,
                         "label": canonical_label,
                         "phash_hex": str(phash),
@@ -253,13 +255,13 @@ def prepare_rgb_splits(
             )
             for idx_counter, (_, row) in enumerate(chosen.iterrows()):
                 mode = modes[idx_counter % len(modes)]
-                src_path = Path(str(row["image_path"]))
+                src_path = resolve_project_path(str(row["image_path"]))
                 out_name = f"synth_{split_name}_{mode}_{idx_counter:03d}_{src_path.stem}.jpg"
                 out_path = synth_dir / split_name / out_name
                 _create_synthetic_degradation(src_path, out_path, mode=mode, rng=rng)
                 synth_rows.append(
                     {
-                        "image_path": str(out_path.resolve()),
+                        "image_path": to_project_relative(out_path),
                         "raw_folder": f"Synthetic-{mode}",
                         "label": "vista no evaluable",
                         "phash_hex": str(row["phash_hex"]),

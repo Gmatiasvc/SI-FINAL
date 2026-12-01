@@ -52,6 +52,8 @@ from src.core.config import (  # noqa: E402
     RGB_CLASSES,
     SPLITS_DIR,
     configure_cpu_limits,
+    resolve_project_path,
+    to_project_relative,
 )
 from src.core.logging_config import get_logger, log_section  # noqa: E402
 from src.core.telemetry import log_metric, track_event  # noqa: E402
@@ -73,7 +75,7 @@ class PanelImageDataset(Dataset):
         class_to_idx: Dict[str, int],
         transform: transforms.Compose,
     ) -> None:
-        self.paths = df["image_path"].tolist()
+        self.paths = [resolve_project_path(p) for p in df["image_path"].tolist()]
         self.labels = [class_to_idx[lbl] for lbl in df["label"].tolist()]
         self.transform = transform
 
@@ -282,7 +284,7 @@ def _save_rgb_plots(
             ax.axis("off")
             continue
         idx = int(selected_indices[ax_i])
-        img_path = test_df.iloc[idx]["image_path"]
+        img_path = resolve_project_path(test_df.iloc[idx]["image_path"])
         with Image.open(img_path) as im:
             ax.imshow(im.convert("RGB").resize((224, 224)))
         true_lbl = RGB_CLASSES[int(y_true[idx])]
@@ -445,7 +447,7 @@ def train_and_evaluate_rgb() -> Dict[str, Any]:
             y_true_win, y_pred_win, labels=list(range(len(RGB_CLASSES)))
         ).tolist(),
         "misclassified_examples": misclassified_samples,
-        "model_artifact": str(checkpoint_path),
+        "model_artifact": to_project_relative(checkpoint_path),
     }
 
     metrics_path = METRICS_DIR / "rgb_metrics.json"

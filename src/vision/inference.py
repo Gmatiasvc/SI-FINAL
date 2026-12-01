@@ -35,6 +35,7 @@ from src.core.config import (
     VISION_CONFIDENCE_THRESHOLD,
     YOLO_CONFIDENCE_THRESHOLD,
     configure_cpu_limits,
+    resolve_project_path,
 )
 from src.core.logging_config import get_logger
 from src.core.telemetry import track_event
@@ -50,7 +51,7 @@ class VisionInputError(ValueError):
 
 def _validate_image_file(image_path: str | Path) -> Path:
     """Verifica existencia, extensión permitida y decodificación PIL de la imagen."""
-    p = Path(image_path)
+    p = resolve_project_path(image_path)
     if not p.exists() or not p.is_file():
         raise VisionInputError(f"No se encontró el archivo de imagen: {p}")
     if p.suffix.lower() not in VALID_EXTS:

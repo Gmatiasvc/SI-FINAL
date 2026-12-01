@@ -39,6 +39,7 @@ from src.core.config import (
     ENERGY_DISCREPANCY_THRESHOLD_PCT,
     MODELS_DIR,
     VECTOR_STORE_DIR,
+    resolve_project_path,
 )
 from src.core.logging_config import get_logger
 from src.ml.predict_tabular import predecir_generacion
@@ -396,7 +397,7 @@ def create_app(db_path: Path = DEFAULT_PLANT_DB_PATH) -> FastAPI:
     # ------------------------------------------------------------------
     @app.get("/api/media")
     def get_media(path: str = Query(..., min_length=1)) -> FileResponse:
-        target = Path(path)
+        target = resolve_project_path(path)
         if not _is_allowed_media_path(target):
             raise HTTPException(
                 status_code=403,

@@ -47,6 +47,7 @@ from src.core.config import (  # noqa: E402
     MODELS_DIR,
     RANDOM_SEED,
     configure_cpu_limits,
+    to_project_relative,
 )
 from src.core.logging_config import get_logger, log_section  # noqa: E402
 from src.core.telemetry import log_metric, track_event  # noqa: E402
@@ -427,7 +428,7 @@ def train_and_evaluate_tabular() -> Dict[str, Any]:
         "split_summary": splits.summary,
         "models": models_summary,
         "test_subgroups": subgroups,
-        "model_artifact": str(model_path),
+        "model_artifact": to_project_relative(model_path),
     }
 
     metrics_path = METRICS_DIR / "tabular_metrics.json"

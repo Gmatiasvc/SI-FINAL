@@ -39,6 +39,8 @@ from src.core.config import (  # noqa: E402
     RANDOM_SEED,
     SPLITS_DIR,
     configure_cpu_limits,
+    resolve_project_path,
+    to_project_relative,
 )
 from src.core.logging_config import get_logger, log_section  # noqa: E402
 from src.core.telemetry import log_metric, track_event  # noqa: E402
@@ -61,8 +63,13 @@ def _find_base_yolo_weights() -> str:
 
 def _render_sample_detections(model: YOLO, test_txt: Path, out_path: Path) -> None:
     """Genera una cuadrícula con hasta 4 imágenes de test anotadas con cajas detectadas."""
-    lines = [ln.strip() for ln in test_txt.read_text(encoding="utf-8").splitlines() if ln.strip()]
-    sample_paths = lines[:4]
+    raw_lines = [ln.strip() for ln in test_txt.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    sample_paths = [
+        str((test_txt.parent / ln[2:]).resolve())
+        if ln.startswith("./")
+        else str(resolve_project_path(ln))
+        for ln in raw_lines[:4]
+    ]
     if not sample_paths:
         return
 
@@ -98,7 +105,7 @@ def train_and_evaluate_yolo(
     log_section(logger, "ENTRENAMIENTO DETECTOR ESPACIAL YOLO (EXPERTO 2A)")
 
     prep_info = prepare_yolo_dataset()
-    yaml_path = str(prep_info["yaml_path"])
+    yaml_path = str(resolve_project_path(str(prep_info["yaml_path"])))
     weights_src = _find_base_yolo_weights()
     runs_project = ARTIFACTS_DIR / "yolo_runs"
 
@@ -193,7 +200,7 @@ def train_and_evaluate_yolo(
             "recall": recall,
         },
         "per_class_ap50": per_class,
-        "model_artifact": str(final_model_path),
+        "model_artifact": to_project_relative(final_model_path),
     }
 
     metrics_path = METRICS_DIR / "yolo_metrics.json"

@@ -22,7 +22,13 @@ from typing import Dict, List
 
 import yaml
 
-from src.core.config import CONFIGS_DIR, RANDOM_SEED, SPLITS_DIR, YOLO_DATASET_DIR
+from src.core.config import (
+    CONFIGS_DIR,
+    RANDOM_SEED,
+    SPLITS_DIR,
+    YOLO_DATASET_DIR,
+    to_project_relative,
+)
 from src.core.logging_config import get_logger
 from src.core.telemetry import track_event
 
@@ -75,19 +81,25 @@ def prepare_yolo_dataset(
         val_list = shuffled[:n_val]
         train_list = shuffled[n_val:]
 
+        def _to_txt_entry(img_path: Path) -> str:
+            # Ultralytics resuelve líneas con prefijo `./` relativas al directorio del archivo .txt
+            # (`artifacts/splits/`), garantizando portabilidad total entre Windows y Linux.
+            rel_from_root = to_project_relative(img_path)
+            return f"./../../{rel_from_root}"
+
         train_txt = SPLITS_DIR / "yolo_train.txt"
         val_txt = SPLITS_DIR / "yolo_val.txt"
         test_txt = SPLITS_DIR / "yolo_test.txt"
 
-        train_txt.write_text("\n".join(str(p) for p in train_list) + "\n", encoding="utf-8")
-        val_txt.write_text("\n".join(str(p) for p in val_list) + "\n", encoding="utf-8")
-        test_txt.write_text("\n".join(str(p) for p in test_pool) + "\n", encoding="utf-8")
+        train_txt.write_text("\n".join(_to_txt_entry(p) for p in train_list) + "\n", encoding="utf-8")
+        val_txt.write_text("\n".join(_to_txt_entry(p) for p in val_list) + "\n", encoding="utf-8")
+        test_txt.write_text("\n".join(_to_txt_entry(p) for p in test_pool) + "\n", encoding="utf-8")
 
+        # Al omitir `path`, Ultralytics resuelve `train/val/test` respecto a `configs/` (directorio del YAML).
         yolo_cfg = {
-            "path": str(dataset_dir.resolve()),
-            "train": str(train_txt.resolve()),
-            "val": str(val_txt.resolve()),
-            "test": str(test_txt.resolve()),
+            "train": "../artifacts/splits/yolo_train.txt",
+            "val": "../artifacts/splits/yolo_val.txt",
+            "test": "../artifacts/splits/yolo_test.txt",
             "nc": len(class_names),
             "names": class_names,
         }
@@ -95,7 +107,7 @@ def prepare_yolo_dataset(
         yaml_out.write_text(yaml.safe_dump(yolo_cfg, sort_keys=False), encoding="utf-8")
 
         summary = {
-            "yaml_path": str(yaml_out.resolve()),
+            "yaml_path": to_project_relative(yaml_out),
             "train_count": len(train_list),
             "val_count": len(val_list),
             "test_count": len(test_pool),

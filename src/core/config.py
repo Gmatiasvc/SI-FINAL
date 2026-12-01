@@ -143,6 +143,54 @@ OLLAMA_BASE_URL: str = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 LOG_LEVEL: str = os.getenv("SOLARGUARD_LOG_LEVEL", "INFO").upper()
 
 
+def to_project_relative(path: str | Path) -> str:
+    """
+    Convierte una ruta dentro de `PROJECT_ROOT` a formato relativo POSIX
+    (`datasets/...`, `artifacts/...`) para portabilidad entre Linux y Windows.
+    Si la ruta está fuera del repositorio, devuelve su representación absoluta POSIX.
+    """
+    p = Path(path)
+    resolved = p.resolve() if p.is_absolute() else (PROJECT_ROOT / p).resolve()
+    try:
+        return resolved.relative_to(PROJECT_ROOT.resolve()).as_posix()
+    except ValueError:
+        return resolved.as_posix()
+
+
+def resolve_project_path(raw_path: str | Path) -> Path:
+    """
+    Resuelve una ruta relativa al repositorio (`PROJECT_ROOT`) o absoluta.
+    Si recibe una ruta absoluta heredada de otra máquina que apunta a subcarpetas
+    del proyecto (`datasets/`, `artifacts/`, `configs/`, etc.) y no existe localmente,
+    la reubica automáticamente respecto a `PROJECT_ROOT`.
+    """
+    raw_str = str(raw_path).strip()
+    if not raw_str:
+        return Path(raw_str)
+
+    normalized = raw_str.replace("\\", "/")
+    p = Path(raw_str)
+    is_win_abs = len(normalized) >= 3 and normalized[0].isalpha() and normalized[1:3] == ":/"
+
+    if p.is_absolute() or is_win_abs:
+        if p.is_absolute() and p.exists():
+            return p.resolve()
+        for anchor in ("datasets/", "artifacts/", "configs/", "data/", "report/"):
+            idx = normalized.find(f"/{anchor}")
+            if idx != -1:
+                candidate = (PROJECT_ROOT / Path(*normalized[idx + 1 :].split("/"))).resolve()
+                if candidate.exists():
+                    return candidate
+        return p
+
+    candidate = PROJECT_ROOT / Path(*normalized.split("/"))
+    if candidate.exists():
+        return candidate.resolve()
+    if p.exists():
+        return p.resolve()
+    return candidate.resolve()
+
+
 def configure_cpu_limits(max_threads: int = MAX_CPU_THREADS) -> int:
     """
     Restringe el número de hilos utilizados por OpenMP, MKL, OpenBLAS y PyTorch

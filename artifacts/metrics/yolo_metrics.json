@@ -29,5 +29,5 @@
       "ap50": 0.5997
     }
   },
-  "model_artifact": "/home/gerardo/dev/python/SI-FINAL/artifacts/models/yolo_panel_detector.pt"
+  "model_artifact": "artifacts/models/yolo_panel_detector.pt"
 }

@@ -8,7 +8,7 @@ import pandas as pd
 
 from src.agents import llm as llm_module
 from src.agents.graph import build_solarguard_graph
-from src.core.config import SPLITS_DIR
+from src.core.config import SPLITS_DIR, resolve_project_path
 
 
 def test_agent_scenario_1_normal_operation_skips_vision_and_hitl() -> None:
@@ -36,8 +36,16 @@ def test_agent_scenario_1_normal_operation_skips_vision_and_hitl() -> None:
 def test_agent_scenario_3_integral_with_hitl_pause_and_approval() -> None:
     rgb_df = pd.read_csv(SPLITS_DIR / "rgb_splits.csv")
     ir_df = pd.read_csv(SPLITS_DIR / "thermal_splits.csv")
-    img_dirty = str(rgb_df[(rgb_df["split"] == "test") & (rgb_df["label"] == "suciedad visible")].iloc[0]["image_path"])
-    img_ir = str(ir_df[(ir_df["split"] == "test") & (ir_df["label"] != "Normal térmico")].iloc[0]["image_path"])
+    img_dirty = str(
+        resolve_project_path(
+            rgb_df[(rgb_df["split"] == "test") & (rgb_df["label"] == "suciedad visible")].iloc[0]["image_path"]
+        )
+    )
+    img_ir = str(
+        resolve_project_path(
+            ir_df[(ir_df["split"] == "test") & (ir_df["label"] != "Normal térmico")].iloc[0]["image_path"]
+        )
+    )
 
     graph = build_solarguard_graph()
     cfg = {"configurable": {"thread_id": f"test-s3-{uuid.uuid4().hex[:6]}"}}
@@ -73,7 +81,11 @@ def test_agent_scenario_3_integral_with_hitl_pause_and_approval() -> None:
 
 def test_agent_uncertainty_stop_and_error_route() -> None:
     rgb_df = pd.read_csv(SPLITS_DIR / "rgb_splits.csv")
-    non_eval = str(rgb_df[(rgb_df["split"] == "test") & (rgb_df["label"] == "vista no evaluable")].iloc[0]["image_path"])
+    non_eval = str(
+        resolve_project_path(
+            rgb_df[(rgb_df["split"] == "test") & (rgb_df["label"] == "vista no evaluable")].iloc[0]["image_path"]
+        )
+    )
 
     graph = build_solarguard_graph()
     cfg_unc = {"configurable": {"thread_id": f"test-unc-{uuid.uuid4().hex[:6]}"}}

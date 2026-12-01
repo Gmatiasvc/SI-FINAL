@@ -47,6 +47,8 @@ from src.core.config import (  # noqa: E402
     SPLITS_DIR,
     THERMAL_CLASSES,
     configure_cpu_limits,
+    resolve_project_path,
+    to_project_relative,
 )
 from src.core.logging_config import get_logger, log_section  # noqa: E402
 from src.core.telemetry import log_metric, track_event  # noqa: E402
@@ -67,7 +69,7 @@ class ThermalDataset(Dataset):
         class_to_idx: Dict[str, int],
         transform: transforms.Compose,
     ) -> None:
-        self.paths = df["image_path"].tolist()
+        self.paths = [resolve_project_path(p) for p in df["image_path"].tolist()]
         self.labels = [class_to_idx[lbl] for lbl in df["label"].tolist()]
         self.transform = transform
 
@@ -281,7 +283,7 @@ def train_and_evaluate_thermal() -> Dict[str, Any]:
         "per_class": report,
         "confusion_matrix": cm.tolist(),
         "history": history,
-        "model_artifact": str(checkpoint_path),
+        "model_artifact": to_project_relative(checkpoint_path),
     }
 
     metrics_path = METRICS_DIR / "thermal_metrics.json"
