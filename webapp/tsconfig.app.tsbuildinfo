@@ -1,0 +1,1 @@
+{"root":["./src/App.tsx","./src/main.tsx","./src/components/ArrayGrid.tsx","./src/components/InspectorDrawer.tsx","./src/components/PanelModalForm.tsx","./src/components/SimulationControls.tsx","./src/components/TelemetryChart.tsx","./src/hooks/usePlantSimulator.ts","./src/services/api.ts","./src/types/solarguard.ts"],"version":"5.8.3"}

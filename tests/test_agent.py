@@ -6,6 +6,7 @@ import uuid
 
 import pandas as pd
 
+from src.agents import llm as llm_module
 from src.agents.graph import build_solarguard_graph
 from src.core.config import SPLITS_DIR
 
@@ -108,3 +109,66 @@ def test_agent_uncertainty_stop_and_error_route() -> None:
     )
     assert len(out_err["errors"]) >= 1
     assert out_err["structured_report"]["estado_orden"] == "ERROR_ENTRADA"
+
+
+def test_gemini_fallback_order_and_assistant_clarification(monkeypatch) -> None:
+    monkeypatch.setenv("SOLARGUARD_LLM_PROVIDER", "gemini")
+    monkeypatch.setenv("SOLARGUARD_LLM_MODEL", "gemini-3.5-flash-lite")
+    monkeypatch.setenv(
+        "SOLARGUARD_GEMINI_FALLBACK_MODELS",
+        "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3.8-flash,gemini-3.6-flash",
+    )
+    monkeypatch.setenv("GOOGLE_API_KEY", "test-key")
+
+    attempted: list[str] = []
+
+    class _FakeMsg:
+        def __init__(self, text: str) -> None:
+            self.text = text
+            self.content = text
+
+    class _FakeModel:
+        def __init__(self, name: str) -> None:
+            self.name = name
+
+        def invoke(self, _messages):
+            attempted.append(self.name)
+            if self.name in ("gemini-3.5-flash-lite", "gemini-3.1-flash-lite"):
+                raise RuntimeError("429 RESOURCE_EXHAUSTED")
+            return _FakeMsg("Explicación verificada con fallback.")
+
+    monkeypatch.setattr(
+        llm_module,
+        "_build_chat_model",
+        lambda _prov, model_name: _FakeModel(model_name),
+    )
+
+    rag_res = {
+        "has_evidence": True,
+        "retrieved_docs": [
+            {
+                "source": "Guia_Inspeccion_Visual_Paneles_RGB.pdf",
+                "page": 2,
+                "score": 0.55,
+                "content": "Usar agua desmineralizada a baja presión.",
+            }
+        ],
+        "citations": ["Guia_Inspeccion_Visual_Paneles_RGB.pdf (p. 2)"],
+        "passive_context": "[DATO_PASIVO_INICIO] ... [DATO_PASIVO_FIN]",
+        "guardrail_alert": None,
+        "status_message": "OK",
+    }
+    res = llm_module.generate_assistant_response(
+        query="¿Cómo limpiar el panel?",
+        rag_res=rag_res,
+        case_state=None,
+    )
+    assert attempted == [
+        "gemini-3.5-flash-lite",
+        "gemini-3.1-flash-lite",
+        "gemini-3.8-flash",
+    ]
+    assert res["model_used"] == "gemini-3.8-flash"
+    assert res["used_llm"] is True
+    assert len(res["fallback_errors"]) == 2
+    assert len(llm_module.detect_missing_case_data(None)) == 2

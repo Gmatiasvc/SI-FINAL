@@ -51,3 +51,14 @@ def test_streamlit_rag_assistant_chat_flow() -> None:
     assert msgs[0]["role"] == "user"
     assert msgs[1]["role"] == "assistant"
     assert len(msgs[1]["citations"]) >= 1
+    assert msgs[1].get("breakdown") is not None
+    assert len(msgs[1].get("quick_followups") or []) >= 1
+
+    # Probar botón de continuación rápida y luego limpiar historial
+    at.button(key="quick_reply_1_0").click().run()
+    assert not at.exception
+    assert len(at.session_state["chat_messages"]) == 4
+
+    at.button(key="btn_clear_chat_history").click().run()
+    assert not at.exception
+    assert len(at.session_state["chat_messages"]) == 0

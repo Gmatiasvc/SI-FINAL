@@ -130,7 +130,15 @@ THERMAL_CLASS_MAPPING: dict[str, str] = {
 
 # Paso 8: Configuración del proveedor LLM y modo offline/demo para operación sin internet.
 LLM_PROVIDER: str = os.getenv("SOLARGUARD_LLM_PROVIDER", "offline").lower()
-LLM_MODEL: str = os.getenv("SOLARGUARD_LLM_MODEL", "llama3.2:3b")
+LLM_MODEL: str = os.getenv("SOLARGUARD_LLM_MODEL", "gemini-3.5-flash-lite")
+GEMINI_FALLBACK_MODELS: list[str] = [
+    m.strip()
+    for m in os.getenv(
+        "SOLARGUARD_GEMINI_FALLBACK_MODELS",
+        "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3.8-flash,gemini-3.6-flash",
+    ).split(",")
+    if m.strip()
+]
 OLLAMA_BASE_URL: str = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 LOG_LEVEL: str = os.getenv("SOLARGUARD_LOG_LEVEL", "INFO").upper()
 

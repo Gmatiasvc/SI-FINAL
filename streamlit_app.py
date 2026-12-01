@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import streamlit as st
 
+from src.agents.llm import get_candidate_models
 from src.ui.helpers import get_system_health_status, load_demo_presets
 
 st.set_page_config(
@@ -110,6 +111,14 @@ with st.sidebar:
     for item in health_items:
         badge = ":green[:material/check_circle:]" if item["ready"] else ":red[:material/error:]"
         st.caption(f"{badge} {item['component']} ({item['size_mb']:.1f} MB)")
+
+    st.divider()
+    st.subheader("Motor LLM", icon=":material/smart_toy:")
+    _llm_prov, _llm_cands = get_candidate_models()
+    if _llm_prov == "gemini" and _llm_cands:
+        st.caption(f"Proveedor: **{_llm_prov}**\nFallback: `{' → '.join(_llm_cands)}`")
+    else:
+        st.caption(f"Proveedor: **{_llm_prov}**")
 
     st.divider()
     st.subheader("Políticas de seguridad", icon=":material/shield:")

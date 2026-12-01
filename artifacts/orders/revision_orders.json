@@ -144,5 +144,97 @@
     "approved_by_human": true,
     "reviewer_note": "Verificado en tablero SolarGuard AI.",
     "status": "EMITIDA_SIMULADA"
+  },
+  {
+    "order_id": "ORD-20261130-2EBE2A",
+    "created_at_utc": "2026-11-30T21:17:38.667721+00:00",
+    "panel_id": "PANEL-TEST-S3",
+    "priority": "MEDIA",
+    "diagnosis_summary": "Visual=suciedad visible (confianza 1.00) | Térmica=Normal térmico (confianza 0.47)",
+    "pasos_revision": [
+      "Programar limpieza húmeda con agua desmineralizada (< 50 ppm TDS) a baja presión (< 35 bar) y cepillo de cerdas suaves en horario de baja irradiancia.",
+      "Referencia recuperada (Manual_Mantenimiento_Inversor_FV_2026.pdf, p. 2): Sección 1.2 — Controles Manuales en Campo ante Alerta de Inversor Cuando la baja generación coincide con suciedad visible o sombreado parcial, los controles manuales recomendados i..."
+    ],
+    "citas": [
+      "Manual_Mantenimiento_Inversor_FV_2026.pdf (p. 2)",
+      "Manual_Mantenimiento_Inversor_FV_2026.pdf (p. 1)"
+    ],
+    "approved_by_human": true,
+    "reviewer_note": "OK pytest",
+    "status": "EMITIDA_SIMULADA"
+  },
+  {
+    "order_id": "ORD-20261130-FD204E",
+    "created_at_utc": "2026-11-30T22:53:25.538535+00:00",
+    "panel_id": "PANEL-TEST-S3",
+    "priority": "MEDIA",
+    "diagnosis_summary": "Visual=suciedad visible (confianza 1.00) | Térmica=Normal térmico (confianza 0.47)",
+    "pasos_revision": [
+      "Programar limpieza húmeda con agua desmineralizada (< 50 ppm TDS) a baja presión (< 35 bar) y cepillo de cerdas suaves en horario de baja irradiancia.",
+      "Referencia recuperada (Manual_Mantenimiento_Inversor_FV_2026.pdf, p. 2): Sección 1.2 — Controles Manuales en Campo ante Alerta de Inversor Cuando la baja generación coincide con suciedad visible o sombreado parcial, los controles manuales recomendados i..."
+    ],
+    "citas": [
+      "Manual_Mantenimiento_Inversor_FV_2026.pdf (p. 2)",
+      "Manual_Mantenimiento_Inversor_FV_2026.pdf (p. 1)"
+    ],
+    "approved_by_human": true,
+    "reviewer_note": "OK pytest",
+    "status": "EMITIDA_SIMULADA"
+  },
+  {
+    "order_id": "ORD-20261130-46547A",
+    "created_at_utc": "2026-11-30T23:13:04.354718+00:00",
+    "panel_id": "STRING-07-PANEL-03",
+    "priority": "ALTA",
+    "diagnosis_summary": "Visual=grieta visible (confianza 1.00) | Térmica=Normal térmico (confianza 0.47)",
+    "pasos_revision": [
+      "Priorizar una inspección visual del campo solar antes de intervenir el inversor, ya que la discrepancia energética supera el umbral del 15%.",
+      "Verificar lecturas de tensión DC (Voc) y corriente por string en la pantalla local del inversor.",
+      "Inspeccionar visualmente fusibles de string y conectores MC4 sin abrir circuitos bajo carga.",
+      "Registrar la hora exacta e irradiancia ambiental en la bitácora de mantenimiento."
+    ],
+    "citas": [
+      "Manual_Mantenimiento_Inversor_FV_2026.pdf (p. 2)",
+      "Manual_Mantenimiento_Inversor_FV_2026.pdf (p. 1)"
+    ],
+    "approved_by_human": true,
+    "reviewer_note": "Verificado en tablero SolarGuard AI.",
+    "status": "EMITIDA_SIMULADA"
+  },
+  {
+    "order_id": "ORD-20261130-E0D347",
+    "created_at_utc": "2026-11-30T23:23:05.821118+00:00",
+    "panel_id": "PANEL-TEST-S3",
+    "priority": "MEDIA",
+    "diagnosis_summary": "Visual=suciedad visible (confianza 1.00) | Térmica=Normal térmico (confianza 0.47)",
+    "pasos_revision": [
+      "Programar limpieza húmeda con agua desmineralizada (< 50 ppm TDS) a baja presión (< 35 bar) y cepillo de cerdas suaves en horario de baja irradiancia.",
+      "Referencia recuperada (Manual_Mantenimiento_Inversor_FV_2026.pdf, p. 2): Sección 1.2 — Controles Manuales en Campo ante Alerta de Inversor Cuando la baja generación coincide con suciedad visible o sombreado parcial, los controles manuales recomendados i..."
+    ],
+    "citas": [
+      "Manual_Mantenimiento_Inversor_FV_2026.pdf (p. 2)",
+      "Manual_Mantenimiento_Inversor_FV_2026.pdf (p. 1)"
+    ],
+    "approved_by_human": true,
+    "reviewer_note": "OK pytest",
+    "status": "EMITIDA_SIMULADA"
+  },
+  {
+    "order_id": "ORD-20261130-8C9F4B",
+    "created_at_utc": "2026-11-30T23:56:34.598460+00:00",
+    "panel_id": "PANEL-TEST-S3",
+    "priority": "MEDIA",
+    "diagnosis_summary": "Visual=suciedad visible (confianza 1.00) | Térmica=Normal térmico (confianza 0.47)",
+    "pasos_revision": [
+      "Programar limpieza húmeda con agua desmineralizada (< 50 ppm TDS) a baja presión (< 35 bar) y cepillo de cerdas suaves en horario de baja irradiancia.",
+      "Referencia recuperada (Manual_Mantenimiento_Inversor_FV_2026.pdf, p. 2): Sección 1.2 — Controles Manuales en Campo ante Alerta de Inversor Cuando la baja generación coincide con suciedad visible o sombreado parcial, los controles manuales recomendados i..."
+    ],
+    "citas": [
+      "Manual_Mantenimiento_Inversor_FV_2026.pdf (p. 2)",
+      "Manual_Mantenimiento_Inversor_FV_2026.pdf (p. 1)"
+    ],
+    "approved_by_human": true,
+    "reviewer_note": "OK pytest",
+    "status": "EMITIDA_SIMULADA"
   }
 ]
