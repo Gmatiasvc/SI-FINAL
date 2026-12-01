@@ -42,3 +42,13 @@ report/*.synctex.gz
 Thumbs.db
 desktop.ini
 .agents/
+
+# Webapp y artefactos efímeros locales (SQLite en vivo, caché TS y capturas temporales Impeccable)
+artifacts/solarguard_plant.db
+*.tsbuildinfo
+.impeccable/config.local.json
+.impeccable/hook.cache.json
+.impeccable/mocks/
+.impeccable/questions/
+.impeccable/reference/
+.impeccable/review/

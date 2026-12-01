@@ -1,182 +1,215 @@
 import type {
-  FaultInjectionConfig,
-  HitlOrderStatus,
-  InspectionExecution,
-  SolarArray,
-  SolarPanel,
-  WeatherSnapshot,
+  ChatMessage,
+  FaultType,
+  HealthResponse,
+  InspectionRecord,
+  PanelRecord,
+  PlantSnapshot,
+  TestCatalogResponse,
+  WeatherMode,
 } from "../types/solarguard";
 
-const API_BASE = "/api";
+const API_BASE = "";
 
-export interface BackendStatus {
-  connected: boolean;
-  sqliteReady: boolean;
-  mode: "fastapi-sqlite" | "scaffold-preview";
-}
-
-async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, {
-    headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
+async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${API_BASE}${path}`, {
+    headers: {
+      "Content-Type": "application/json",
+      ...(init?.headers ?? {}),
+    },
     ...init,
   });
   if (!res.ok) {
-    throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+    let detail = `HTTP ${res.status}`;
+    try {
+      const payload = (await res.json()) as { detail?: string };
+      if (payload.detail) {
+        detail = payload.detail;
+      }
+    } catch {
+      // ignore non-json error body
+    }
+    throw new Error(detail);
   }
   return (await res.json()) as T;
 }
 
-export const solarGuardApi = {
-  async checkHealth(): Promise<BackendStatus> {
-    try {
-      const data = await requestJson<{ sqlite_ready?: boolean }>(`${API_BASE}/health`);
-      return {
-        connected: true,
-        sqliteReady: Boolean(data.sqlite_ready),
-        mode: "fastapi-sqlite",
-      };
-    } catch {
-      return {
-        connected: false,
-        sqliteReady: false,
-        mode: "scaffold-preview",
-      };
-    }
+export function fetchHealth(): Promise<HealthResponse> {
+  return requestJson<HealthResponse>("/api/health");
+}
+
+export function fetchPlant(): Promise<PlantSnapshot> {
+  return requestJson<PlantSnapshot>("/api/plant");
+}
+
+export function fetchTestCatalog(): Promise<TestCatalogResponse> {
+  return requestJson<TestCatalogResponse>("/api/test-catalog");
+}
+
+export function updateArrayConfig(payload: {
+  name?: string;
+  location?: string;
+  rows?: number;
+  cols?: number;
+}): Promise<PlantSnapshot> {
+  return requestJson<PlantSnapshot>("/api/array", {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function createPanel(payload: {
+  code: string;
+  grid_row: number;
+  grid_col: number;
+  capacity_kwh: number;
+  rgb_image_path?: string | null;
+  rgb_photo_label?: string | null;
+  thermal_image_path?: string | null;
+}): Promise<{ panel: PanelRecord; plant: PlantSnapshot }> {
+  return requestJson("/api/panels", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updatePanel(
+  panelId: string,
+  payload: {
+    code?: string;
+    grid_row?: number;
+    grid_col?: number;
+    capacity_kwh?: number;
+    rgb_image_path?: string | null;
+    rgb_photo_label?: string | null;
+    thermal_image_path?: string | null;
+    clear_thermal?: boolean;
   },
+): Promise<{ panel: PanelRecord; plant: PlantSnapshot }> {
+  return requestJson(`/api/panels/${encodeURIComponent(panelId)}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
 
-  async createPanel(
-    arrayInfo: SolarArray,
-    panel: SolarPanel,
-  ): Promise<{ persistedInSqlite: boolean }> {
+export function deletePanel(
+  panelId: string,
+): Promise<{ deleted: boolean; plant: PlantSnapshot }> {
+  return requestJson(`/api/panels/${encodeURIComponent(panelId)}`, {
+    method: "DELETE",
+  });
+}
+
+export async function uploadPanelPhoto(
+  panelId: string,
+  file: File,
+  kind: "rgb" | "thermal" = "rgb",
+): Promise<{ panel: PanelRecord; plant: PlantSnapshot }> {
+  const form = new FormData();
+  form.append("kind", kind);
+  form.append("file", file);
+
+  const res = await fetch(`${API_BASE}/api/panels/${encodeURIComponent(panelId)}/photo`, {
+    method: "POST",
+    body: form,
+  });
+  if (!res.ok) {
+    let detail = `HTTP ${res.status}`;
     try {
-      await requestJson(`${API_BASE}/panels`, {
-        method: "POST",
-        body: JSON.stringify({ array_id: arrayInfo.id, panel }),
-      });
-      return { persistedInSqlite: true };
+      const payload = (await res.json()) as { detail?: string };
+      if (payload.detail) detail = payload.detail;
     } catch {
-      return { persistedInSqlite: false };
+      // ignore
     }
-  },
+    throw new Error(detail);
+  }
+  return (await res.json()) as { panel: PanelRecord; plant: PlantSnapshot };
+}
 
-  async uploadPanelPhoto(
-    panelId: string,
-    file: File,
-    kind: "rgb" | "thermal",
-  ): Promise<{ url: string; persistedInSqlite: boolean }> {
-    const localUrl = URL.createObjectURL(file);
-    try {
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("kind", kind);
-      const res = await fetch(`${API_BASE}/panels/${panelId}/photo`, {
-        method: "POST",
-        body: formData,
-      });
-      if (!res.ok) throw new Error("Upload endpoint unavailable");
-      const data = (await res.json()) as { photo_url?: string };
-      return { url: data.photo_url ?? localUrl, persistedInSqlite: true };
-    } catch {
-      return { url: localUrl, persistedInSqlite: false };
-    }
-  },
+export function tickSimulation(stepHours = 0.5): Promise<PlantSnapshot> {
+  return requestJson<PlantSnapshot>("/api/simulation/tick", {
+    method: "POST",
+    body: JSON.stringify({ step_hours: stepHours }),
+  });
+}
 
-  async runLangGraphInspection(
-    panel: SolarPanel,
-    weather: WeatherSnapshot,
-    fault: FaultInjectionConfig,
-  ): Promise<InspectionExecution> {
-    try {
-      return await requestJson<InspectionExecution>(`${API_BASE}/panels/${panel.id}/inspect`, {
-        method: "POST",
-        body: JSON.stringify({ panel, weather, fault }),
-      });
-    } catch {
-      // Respuesta de vista previa del scaffold cuando aún no se conecta el backend FastAPI.
-      const isFaultTarget = fault.active && fault.targetPanelId === panel.id;
-      const inferredLabel = isFaultTarget
-        ? fault.faultType === "grieta"
-          ? "grieta visible"
-          : "suciedad visible"
-        : panel.visualStatus === "normal"
-          ? "panel limpio"
-          : panel.visualStatus;
+export function updateSimulationConfig(payload: {
+  sim_hour?: number;
+  cloud_factor?: number;
+  weather_mode?: WeatherMode;
+  fault_panel_id?: string | null;
+  fault_type?: FaultType;
+  fault_severity_pct?: number;
+  fault_active?: boolean;
+  auto_swap_photo?: boolean;
+}): Promise<PlantSnapshot> {
+  return requestJson<PlantSnapshot>("/api/simulation/config", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
 
-      const needsHitl = panel.isAnomaly || isFaultTarget;
-      const estadoOrden: HitlOrderStatus = needsHitl ? "PENDIENTE_APROBACION" : "NO_REQUERIDA";
+export function resetSimulation(): Promise<PlantSnapshot> {
+  return requestJson<PlantSnapshot>("/api/simulation/reset", {
+    method: "POST",
+  });
+}
 
-      return {
-        threadId: `preview-${panel.code.toLowerCase()}-${Date.now().toString(36)}`,
-        panelId: panel.id,
-        latencyMs: 184,
-        report: {
-          panel: panel.code,
-          energia_esperada: `${panel.expectedKwh.toFixed(1)} kWh/h (±18.4 kWh/h)`,
-          desviacion: `-${panel.discrepancyPct.toFixed(1)}%`,
-          condicion_visual: `${inferredLabel} (confianza 0.94)`,
-          condicion_termica: panel.thermalPhotoUrl ? "Hotspot / Celda crítica (0.88)" : null,
-          pasos_revision: needsHitl
-            ? inferredLabel === "grieta visible"
-              ? [
-                  "Acordonar el módulo y prohibir limpieza húmeda hasta medir aislamiento (Megger).",
-                  "Inspeccionar lámina posterior (backsheet) y planificar reemplazo del panel.",
-                ]
-              : [
-                  "Verificar lecturas Voc/Isc en caja combinadora sin abrir circuitos bajo carga.",
-                  "Programar limpieza con agua desmineralizada (< 50 ppm TDS) en baja irradiancia.",
-                ]
-            : ["Operación dentro de línea base (< 15%). Mantener monitoreo horario."],
-          citas: needsHitl
-            ? [
-                inferredLabel === "grieta visible"
-                  ? "Guia_Inspeccion_Visual_Paneles_RGB.pdf (p. 3)"
-                  : "Guia_Inspeccion_Visual_Paneles_RGB.pdf (p. 2)",
-                "Manual_Mantenimiento_Inversor_FV_2026.pdf (p. 2)",
-              ]
-            : ["Manual_Mantenimiento_Inversor_FV_2026.pdf (p. 1)"],
-          incertidumbre_activa: false,
-          requiere_aprobacion_humana: needsHitl,
-          estado_orden: estadoOrden,
-          respaldo_documental: true,
-          advertencias_seguridad: [
-            "Vista previa del scaffold: conecta FastAPI (/api/panels/:id/inspect) para inferencia PyTorch/LangGraph real.",
-          ],
-        },
-        traceLog: [
-          "[validar_entradas] Telemetría e imagen RGB validadas",
-          `[predecir_energia] esperada=${panel.expectedKwh.toFixed(1)} kWh/h, observada=${panel.observedKwh.toFixed(1)}, deficit=${panel.discrepancyPct.toFixed(1)}%`,
-          needsHitl
-            ? `[detectar_y_clasificar_rgb] label='${inferredLabel}', conf=0.940`
-            : "[redactar_reporte_normal] Discrepancia < 15%, visión omitida",
-          ...(needsHitl
-            ? [
-                "[consultar_rag] 2 fragmentos recuperados con cita exacta",
-                "[generar_propuesta_revision] Pausado en interrupt_before=['validar_tecnico']",
-              ]
-            : []),
-        ],
-      };
-    }
-  },
+export function inspectPanel(
+  panelId: string,
+  userQuery = "",
+  forceVisualInspection = true,
+): Promise<{ inspection: InspectionRecord; plant: PlantSnapshot }> {
+  return requestJson(`/api/panels/${encodeURIComponent(panelId)}/inspect`, {
+    method: "POST",
+    body: JSON.stringify({
+      user_query: userQuery,
+      force_visual_inspection: forceVisualInspection,
+    }),
+  });
+}
 
-  async submitHitlDecision(
-    threadId: string,
-    approved: boolean,
-    note: string,
-  ): Promise<{ status: HitlOrderStatus; orderId?: string }> {
-    try {
-      return await requestJson<{ status: HitlOrderStatus; orderId?: string }>(
-        `${API_BASE}/inspections/${threadId}/hitl`,
-        {
-          method: "POST",
-          body: JSON.stringify({ approved, note }),
-        },
-      );
-    } catch {
-      return {
-        status: approved ? "APROBADA_POR_TECNICO" : "RECHAZADA_POR_TECNICO",
-        orderId: approved ? `ORD-SIM-${Date.now().toString().slice(-5)}` : undefined,
-      };
-    }
-  },
-};
+export function submitHitlDecision(
+  threadId: string,
+  approved: boolean,
+  reviewerNote: string,
+): Promise<{ inspection: InspectionRecord; plant: PlantSnapshot }> {
+  return requestJson(`/api/inspections/${encodeURIComponent(threadId)}/hitl`, {
+    method: "POST",
+    body: JSON.stringify({
+      approved,
+      reviewer_note: reviewerNote,
+    }),
+  });
+}
+
+export function fetchChatMessages(panelId?: string | null): Promise<{ messages: ChatMessage[] }> {
+  const qs = panelId ? `?panel_id=${encodeURIComponent(panelId)}` : "";
+  return requestJson(`/api/chat${qs}`);
+}
+
+export function sendChatMessage(
+  query: string,
+  panelId?: string | null,
+): Promise<{
+  user_message: ChatMessage;
+  assistant_message: ChatMessage;
+  messages: ChatMessage[];
+}> {
+  return requestJson("/api/chat", {
+    method: "POST",
+    body: JSON.stringify({
+      panel_id: panelId ?? null,
+      query,
+    }),
+  });
+}
+
+export function clearChatMessages(
+  panelId?: string | null,
+): Promise<{ cleared: boolean; messages: ChatMessage[] }> {
+  const qs = panelId ? `?panel_id=${encodeURIComponent(panelId)}` : "";
+  return requestJson(`/api/chat${qs}`, {
+    method: "DELETE",
+  });
+}

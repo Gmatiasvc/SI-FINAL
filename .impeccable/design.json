@@ -1,0 +1,282 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-30T21:28:00-05:00",
+  "title": "Design System: SolarGuard AI",
+  "extensions": {
+    "colorMeta": {
+      "flap-charcoal": {
+        "role": "primary",
+        "displayName": "Carbón Operativo",
+        "canonical": "#1b1e23",
+        "tonalRamp": [
+          "oklch(16% 0.01 255)",
+          "oklch(23% 0.012 255)",
+          "oklch(32% 0.014 255)",
+          "oklch(44% 0.014 255)",
+          "oklch(58% 0.012 255)",
+          "oklch(72% 0.01 255)",
+          "oklch(86% 0.006 255)",
+          "oklch(95% 0.003 255)"
+        ]
+      },
+      "flap-cell": {
+        "role": "primary",
+        "displayName": "Celda Split-Flap",
+        "canonical": "#2b3038",
+        "tonalRamp": [
+          "oklch(18% 0.012 255)",
+          "oklch(28% 0.015 255)",
+          "oklch(38% 0.016 255)",
+          "oklch(50% 0.014 255)",
+          "oklch(62% 0.012 255)",
+          "oklch(75% 0.009 255)",
+          "oklch(87% 0.006 255)",
+          "oklch(95% 0.003 255)"
+        ]
+      },
+      "status-nominal": {
+        "role": "secondary",
+        "displayName": "Verde Nominal",
+        "canonical": "#15803d",
+        "tonalRamp": [
+          "oklch(24% 0.08 148)",
+          "oklch(35% 0.11 148)",
+          "oklch(47% 0.14 148)",
+          "oklch(58% 0.14 148)",
+          "oklch(69% 0.12 148)",
+          "oklch(80% 0.09 148)",
+          "oklch(90% 0.05 148)",
+          "oklch(97% 0.02 148)"
+        ]
+      },
+      "status-alert": {
+        "role": "secondary",
+        "displayName": "Rojo Anomalía",
+        "canonical": "#dc2626",
+        "tonalRamp": [
+          "oklch(26% 0.11 26)",
+          "oklch(38% 0.16 26)",
+          "oklch(50% 0.20 26)",
+          "oklch(60% 0.21 26)",
+          "oklch(70% 0.16 26)",
+          "oklch(80% 0.11 26)",
+          "oklch(90% 0.05 26)",
+          "oklch(97% 0.02 26)"
+        ]
+      },
+      "status-amber": {
+        "role": "secondary",
+        "displayName": "Ámbar HITL",
+        "canonical": "#92400e",
+        "tonalRamp": [
+          "oklch(28% 0.08 55)",
+          "oklch(40% 0.11 55)",
+          "oklch(52% 0.14 55)",
+          "oklch(65% 0.15 55)",
+          "oklch(76% 0.14 55)",
+          "oklch(85% 0.11 55)",
+          "oklch(92% 0.06 55)",
+          "oklch(97% 0.03 55)"
+        ]
+      },
+      "chalk-floor": {
+        "role": "neutral",
+        "displayName": "Piso Tiza",
+        "canonical": "#f2f3f5",
+        "tonalRamp": [
+          "oklch(20% 0.005 255)",
+          "oklch(32% 0.005 255)",
+          "oklch(46% 0.005 255)",
+          "oklch(60% 0.005 255)",
+          "oklch(74% 0.005 255)",
+          "oklch(86% 0.004 255)",
+          "oklch(94% 0.004 255)",
+          "oklch(98% 0.002 255)"
+        ]
+      },
+      "surface-white": {
+        "role": "neutral",
+        "displayName": "Superficie Blanca",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(22% 0.003 255)",
+          "oklch(35% 0.003 255)",
+          "oklch(50% 0.003 255)",
+          "oklch(65% 0.003 255)",
+          "oklch(78% 0.002 255)",
+          "oklch(89% 0.002 255)",
+          "oklch(96% 0.001 255)",
+          "oklch(100% 0 0)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Marca SOLARGUARD AI y código del módulo activo en el inspector."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Encabezado principal de cada vista del espacio de trabajo."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Títulos de secciones secundarias, gráficos y diálogos modales."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Pasos de revisión, notas técnicas y respuestas del asistente RAG."
+      },
+      "label": {
+        "displayName": "Label / Mono",
+        "purpose": "Celdas split-flap, códigos de panel y lecturas numéricas tabulares."
+      }
+    },
+    "shadows": [
+      {
+        "name": "focus-ring",
+        "value": "0 0 0 2px #ffffff, 0 0 0 4px #1b1e23",
+        "purpose": "Anillo de foco accesible de alto contraste en controles interactivos."
+      },
+      {
+        "name": "popover-float",
+        "value": "0 10px 24px rgba(15, 23, 42, 0.14)",
+        "purpose": "Elevación del aviso informativo de Cuentas · Próximamente."
+      },
+      {
+        "name": "toast-float",
+        "value": "0 8px 20px rgba(0, 0, 0, 0.22)",
+        "purpose": "Separación de notificaciones breves en la esquina inferior derecha."
+      },
+      {
+        "name": "modal-lift",
+        "value": "0 20px 44px rgba(0, 0, 0, 0.25)",
+        "purpose": "Elevación de diálogos modales de registro y edición de módulos."
+      }
+    ],
+    "motion": [
+      {
+        "name": "flap-update",
+        "value": "150ms ease",
+        "purpose": "Transición sobria de borde y color en celdas split-flap al cambiar estado."
+      },
+      {
+        "name": "control-hover",
+        "value": "120ms ease",
+        "purpose": "Respuesta táctil breve en botones, pestañas y celdas de matriz."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "mobile",
+        "value": "768px"
+      },
+      {
+        "name": "tablet",
+        "value": "1120px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Split-Flap Telemetry Cell",
+      "kind": "custom",
+      "refersTo": "flap-cell",
+      "description": "Indicador mecánico tabular para telemetría solar y estado HITL en el encabezado.",
+      "html": "<div class=\"ds-flap-strip\"><div class=\"ds-flap\"><span class=\"ds-flap-k\">HORA</span><span class=\"ds-flap-v\">12:30</span></div><div class=\"ds-flap ds-flap--amber\"><span class=\"ds-flap-k\">HITL</span><span class=\"ds-flap-v\">1 PENDIENTE</span></div></div>",
+      "css": ".ds-flap-strip { display: inline-flex; gap: 10px; background: var(--flap-bg, #1b1e23); padding: 10px 14px; border-radius: 6px; } .ds-flap { position: relative; display: inline-flex; align-items: center; gap: 7px; background: var(--flap-cell-bg, #2b3038); border: 1px solid var(--flap-cell-border, #3d4450); border-radius: 4px; padding: 6px 11px; font-family: var(--font-mono, monospace); font-variant-numeric: tabular-nums; font-size: 12.5px; font-weight: 600; color: var(--flap-ink, #f2f2f2); } .ds-flap::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: rgba(10, 12, 16, 0.72); z-index: 0; } .ds-flap-k, .ds-flap-v { position: relative; z-index: 1; } .ds-flap-k { font-size: 10.5px; color: var(--flap-muted, #9ca3af); letter-spacing: 0.06em; } .ds-flap--amber { border-color: #b45309; color: #fbbf24; }"
+    },
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Acción operativa principal (ejecutar inspección LangGraph, aprobar orden, iniciar reloj).",
+      "html": "<button type=\"button\" class=\"ds-btn-primary\">Ejecutar inspección LangGraph</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; gap: 6px; padding: 8px 13px; border-radius: var(--radius-sm, 4px); border: 1px solid var(--ink-primary, #1b1e23); background: var(--ink-primary, #1b1e23); color: #ffffff; font-family: var(--font-sans, sans-serif); font-size: 13px; font-weight: 600; cursor: pointer; transition: background-color 120ms ease; } .ds-btn-primary:hover { background: #2f3540; } .ds-btn-primary:focus-visible { outline: none; box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #1b1e23; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Acción auxiliar neutra (+30 min, geometría, editar, rechazar propuesta).",
+      "html": "<button type=\"button\" class=\"ds-btn-secondary\">+30 min</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; gap: 6px; padding: 8px 13px; border-radius: var(--radius-sm, 4px); border: 1px solid var(--border-strong, #bfc6d0); background: var(--bg-surface, #ffffff); color: var(--ink-primary, #1b1e23); font-family: var(--font-sans, sans-serif); font-size: 13px; font-weight: 600; cursor: pointer; transition: background-color 120ms ease; } .ds-btn-secondary:hover { background: var(--bg-subtle, #eef2f6); } .ds-btn-secondary:focus-visible { outline: none; box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #1b1e23; }"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Acción de inyección de falla única o confirmación de borrado de módulo.",
+      "html": "<button type=\"button\" class=\"ds-btn-danger\">Inyectar falla en panel seleccionado</button>",
+      "css": ".ds-btn-danger { display: inline-flex; align-items: center; gap: 6px; padding: 8px 13px; border-radius: var(--radius-sm, 4px); border: 1px solid var(--status-alert, #dc2626); background: var(--status-alert, #dc2626); color: #ffffff; font-family: var(--font-sans, sans-serif); font-size: 13px; font-weight: 600; cursor: pointer; transition: background-color 120ms ease; } .ds-btn-danger:hover { background: #b91c1c; } .ds-btn-danger:focus-visible { outline: none; box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #1b1e23; }"
+    },
+    {
+      "name": "Panel Matrix Cell",
+      "kind": "card",
+      "refersTo": "panel-cell",
+      "description": "Celda seleccionable de un módulo fotovoltaico en la matriz única (estado nominal o alerta).",
+      "html": "<button type=\"button\" class=\"ds-panel-cell ds-panel-cell--alert\"><div class=\"ds-panel-code\">STR-A-P03</div><div class=\"ds-panel-row\"><span>286 kWh/h</span><span>-36.4%</span></div><div class=\"ds-panel-sub\">suciedad visible</div></button>",
+      "css": ".ds-panel-cell { display: flex; flex-direction: column; gap: 6px; width: 190px; text-align: left; padding: 11px 12px; border-radius: 4px; border: 1px solid #d5d9e0; background: #fafbfd; font-family: var(--font-sans, sans-serif); cursor: pointer; } .ds-panel-cell--alert { border: 2px solid #dc2626; background: #fef2f2; color: #dc2626; } .ds-panel-code, .ds-panel-row { font-family: var(--font-mono, monospace); font-variant-numeric: tabular-nums; font-weight: 700; font-size: 13px; } .ds-panel-row { display: flex; justify-content: space-between; } .ds-panel-sub { font-size: 11.5px; color: #475569; } .ds-panel-cell:focus-visible { outline: none; box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #1b1e23; }"
+    },
+    {
+      "name": "Citation Chip",
+      "kind": "chip",
+      "refersTo": "citation-chip",
+      "description": "Insignia documental verificable del índice RAG FAISS con archivo y página.",
+      "html": "<span class=\"ds-cita\">Guia_Inspeccion_RGB.pdf (p. 2)</span>",
+      "css": ".ds-cita { display: inline-block; font-family: var(--font-sans, sans-serif); font-size: 11.5px; font-weight: 600; padding: 3px 8px; border-radius: 4px; background: var(--bg-subtle, #eef2f6); border: 1px solid #cbd5e1; color: var(--ink-primary, #1b1e23); }"
+    },
+    {
+      "name": "Operational Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Contenedor plano de trabajo sobre el piso tiza con borde hairline de 1px.",
+      "html": "<section class=\"ds-card\"><h3 class=\"ds-card-title\">Arreglo Piloto Norte · String A</h3><p class=\"ds-card-sub\">Matriz única 2×4 · Simulación operativa</p></section>",
+      "css": ".ds-card { background: var(--bg-surface, #ffffff); border: 1px solid var(--border-hairline, #d5d9e0); border-radius: 6px; padding: 16px; font-family: var(--font-sans, sans-serif); color: var(--ink-primary, #1b1e23); } .ds-card-title { margin: 0 0 4px; font-size: 15px; font-weight: 700; } .ds-card-sub { margin: 0; font-size: 12.5px; color: var(--ink-secondary, #475569); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Tablero Split-Flap de Estación",
+    "overview": "SolarGuard AI adopta la disciplina de un tablero mecánico de estación combinado con una mesa de trabajo técnica diurna. La telemetría ambiental y el estado crítico del arreglo viven en una franja superior carbón mate con celdas split-flap de lectura tabular instantánea, mientras que toda la operación diaria —edición de la distribución única, diagnóstico multimodal LangGraph, aprobación Human-in-the-Loop y consultas RAG— ocurre sobre un piso operativo claro de alto contraste.\n\nEl sistema rechaza conscientemente los paneles SaaS oscuros con neón, el glassmorphism decorativo y las plantillas administrativas multi-planta sobrecargadas. Los controles interactivos se mantienen como controles web honestos y estándar; el motivo split-flap se reserva exclusivamente para las celdas de telemetría en vivo del encabezado.",
+    "keyCharacteristics": [
+      "Encabezado carbón mate con celdas split-flap tabulares y surco mecánico horizontal central.",
+      "Piso operativo claro con superficies blancas delimitadas por líneas finas de 1px y contraste WCAG AA.",
+      "Jerarquía cromática estrictamente semántica: verde nominal, rojo para anomalía/déficit y ámbar reservado para HITL y la etiqueta de simulación operativa.",
+      "Controles estándar, accesibles por teclado y respetuosos de prefers-reduced-motion."
+    ],
+    "rules": [
+      {
+        "name": "The Split-Flap Restraint Rule",
+        "body": "El carbón oscuro y el tratamiento de celdas split-flap pertenecen únicamente a la franja superior de telemetría y a los avisos tipo toast; el piso operativo permanece siempre claro para lectura técnica prolongada.",
+        "section": "colors"
+      },
+      {
+        "name": "The Semantic Signal Rule",
+        "body": "Rojo, verde y ámbar comunican únicamente estado operativo (anomalía, nominal, HITL/simulación); nunca se emplean como decoración genérica.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Figures Rule",
+        "body": "Toda magnitud numérica viva (hora solar, irradiancia, temperatura, kWh/h, porcentaje de déficit y latencia) debe renderizarse en JetBrains Mono con font-variant-numeric: tabular-nums para evitar saltos horizontales al actualizarse el reloj.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat-By-Default Rule",
+        "body": "Tarjetas, celdas de matriz, gráficos y controles viven sobre un plano sin sombra; la elevación solo aparece en capas transitorias (popover, toast, modal) o en el anillo de foco.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do mantener toda telemetría simulada identificada explícitamente con la etiqueta Simulación operativa y preservar la validación humana obligatoria (HITL) antes de emitir órdenes.",
+      "Do usar JetBrains Mono con tabular-nums en cualquier lectura numérica viva o tabla de métricas.",
+      "Do mantener contraste >= 4.5:1 (WCAG AA) y respetar prefers-reduced-motion: reduce en cualquier transición.",
+      "Do conservar la operación en una distribución solar única con máximo una falla inyectada a la vez."
+    ],
+    "donts": [
+      "Don't introducir temas oscuros de neón, gradientes decorativos ni sombras difusas sobre las tarjetas del piso operativo.",
+      "Don't disfrazar formularios, tablas o botones estándar como mecanismos split-flap; ese motivo pertenece solo al encabezado de telemetría.",
+      "Don't añadir pantallas de login o cuentas obligatorias; mantener únicamente la mención discreta Cuentas · Próximamente.",
+      "Don't mostrar ni sugerir comandos de desconexión eléctrica automatizada en ningún componente de la interfaz."
+    ]
+  }
+}

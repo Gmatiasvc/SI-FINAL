@@ -1,61 +1,55 @@
+/*
+ * SolarGuard AI · Tablero Split-Flap de Estación
+ * Tokens visuales del mundo comprometido en `.impeccable/surfaces/webapp-src-app-tsx.md`
+ */
 :root {
-  --bg-canvas: #f8fafc;
+  /* Split-flap station header (matte charcoal + mechanical flaps) */
+  --flap-bg: #1b1e23;
+  --flap-cell-bg: #2b3038;
+  --flap-cell-border: #3d4450;
+  --flap-seam: rgba(10, 12, 16, 0.72);
+  --flap-ink: #f2f2f2;
+  --flap-muted: #9ca3af;
+  --flap-amber: #fbbf24;
+  --flap-amber-border: #b45309;
+  --flap-red: #fca5a5;
+  --flap-red-border: #dc2626;
+  --flap-green: #86efac;
+  --flap-green-border: #15803d;
+
+  /* Crisp light-chalk operational floor */
+  --bg-floor: #f2f3f5;
   --bg-surface: #ffffff;
-  --bg-muted: #f1f5f9;
-  --ink-primary: #0f172a;
+  --bg-cell: #fafbfd;
+  --bg-subtle: #eef2f6;
+  --border-hairline: #d5d9e0;
+  --border-strong: #bfc6d0;
+
+  /* Typography & ink (WCAG AA >= 4.5:1 on white) */
+  --ink-primary: #1b1e23;
   --ink-secondary: #475569;
-  --border-subtle: #e2e8f0;
-  --border-strong: #cbd5e1;
+  --ink-muted: #526071;
 
-  --brand-primary: #0e4d7a;
-  --brand-primary-hover: #0a3b5e;
-  --brand-green: #1b6b46;
-  --telemetry-blue: #0284c7;
-  --alert-amber: #ea580c;
-  --alert-red: #dc2626;
-  --tint-blue: #eff6ff;
-  --tint-green: #ecfdf5;
-  --tint-red: #fef2f2;
-  --tint-amber: #fff7ed;
+  /* Operational status accents */
+  --status-nominal: #15803d;
+  --status-nominal-bg: #ecfdf5;
+  --status-nominal-border: #86efac;
 
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
-  --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+  --status-alert: #dc2626;
+  --status-alert-bg: #fef2f2;
+  --status-alert-border: #dc2626;
 
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-}
+  --status-amber: #92400e;
+  --status-amber-bg: #fef3c7;
+  --status-amber-border: #f59e0b;
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
+  /* Typography families */
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-body {
-  margin: 0;
-  background-color: var(--bg-canvas);
-  color: var(--ink-primary);
-  font-family: var(--font-sans);
-  font-size: 14px;
-  line-height: 1.5;
-  -webkit-font-smoothing: antialiased;
-}
-
-::selection {
-  background: rgba(14, 77, 122, 0.16);
-  color: var(--ink-primary);
-}
-
-:focus-visible {
-  outline: 2px solid var(--telemetry-blue);
-  outline-offset: 2px;
-}
-
-input,
-select,
-button {
-  font: inherit;
-  caret-color: var(--brand-primary);
+  /* Spacing & radii */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --shadow-focus: 0 0 0 2px #ffffff, 0 0 0 4px #1b1e23;
 }
