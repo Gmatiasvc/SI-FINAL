@@ -14,6 +14,7 @@
 \usepackage{multirow}
 \usepackage{xcolor}
 \usepackage{listings}
+\usepackage{upquote}
 \usepackage{url}
 \usepackage[hidelinks]{hyperref}
 \usepackage{subcaption}
@@ -26,6 +27,7 @@
 \lstset{
     backgroundcolor=\color{codebg},
     basicstyle=\ttfamily\footnotesize,
+    upquote=true,
     breaklines=true,
     breakatwhitespace=false,
     columns=fullflexible,
@@ -76,7 +78,7 @@ Curso: Sistemas Inteligentes (VI Ciclo · Semestre 2026-II) · Grupo 09 · Truji
 % RESUMEN Y PALABRAS CLAVE
 % ==============================================================================
 \begin{abstract}
-Este artículo documenta el diseño, fundamento teórico, especificaciones de entrenamiento, evaluación experimental y despliegue completo de \textbf{SolarGuard AI}, un sistema inteligente híbrido orientado a recomendar inspecciones técnicas en instalaciones fotovoltaicas (FV) a partir de discrepancias de generación eléctrica, inspección visual multimodal y respaldo documental verificable. Siguiendo la metodología CRISP-DM y el patrón funcional \textit{Mixture of Experts} (MoE) orquestado sobre \textbf{LangGraph}, el sistema coordina cuatro expertos especializados bajo políticas estrictas anti-fuga (\textit{No Data Leakage}), controles de seguridad (\textit{guardrails} anti-\textit{prompt injection}, parada por incertidumbre $<0.60$ e intervención humana obligatoria \textit{Human-in-the-Loop}) y una doble capa de presentación 100\% operable localmente: una \textbf{WebApp Gemelo Digital} en React~19 + TypeScript + FastAPI + SQLite y una consola analítica multipágina en Streamlit. En evaluación sobre conjuntos de prueba intactos, \texttt{GradientBoostingRegressor} redujo el MAE tabular de 23.266~kWh (baseline lineal) a 16.867~kWh ($\text{nMAE}=1.421\%$, $-27.5\%$); \texttt{MobileNetV3-Small} deduplicado con \texttt{pHash} alcanzó $\text{Macro-F1}=0.8276$ en RGB ($\text{Recall}=0.9333$ en grietas); el clasificador termográfico IR condicional logró $\text{Macro-F1}=0.8731$ ($\text{Recall}=0.9300$ en \textit{hotspots}); \texttt{YOLOv8n} obtuvo $\text{mAP@50}=0.7580$ ($21.2$~ms en CPU); y el motor RAG en FAISS alcanzó $100\%$ de \textit{Recall@3}, $90\%$ de exactitud de cita por página y $100\%$ de bloqueo adversarial en 20 consultas, integrándose en el grafo LangGraph con $194.46$~ms promedio por escenario y 31 pruebas automatizadas en \texttt{pytest}.
+Este artículo documenta el diseño, fundamento teórico, especificaciones de entrenamiento, evaluación experimental y despliegue completo de \textbf{SolarGuard AI}, un sistema inteligente híbrido orientado a recomendar inspecciones técnicas en instalaciones fotovoltaicas (FV) a partir de discrepancias de generación eléctrica, inspección visual multimodal y respaldo documental verificable. Siguiendo la metodología CRISP-DM y el patrón funcional \textit{Mixture of Experts} (MoE) orquestado sobre \textbf{LangGraph}, el sistema coordina cuatro expertos especializados bajo políticas estrictas anti-fuga (\textit{No Data Leakage}), controles de seguridad (\textit{guardrails} anti-\textit{prompt injection}, parada por incertidumbre $<0.60$ e intervención humana obligatoria \textit{Human-in-the-Loop}) y una doble capa de presentación 100\% operable localmente: una \textbf{WebApp Gemelo Digital} en React~19 + TypeScript + FastAPI + SQLite y una consola analítica multipágina en Streamlit. En evaluación sobre conjuntos de prueba intactos, \texttt{GradientBoostingRegressor} redujo el MAE tabular de 23.266~kWh (baseline lineal) a 16.867~kWh ($\text{nMAE}=1.421\%$, $-27.5\%$); \texttt{MobileNetV3-Small} deduplicado con \texttt{pHash} alcanzó $\text{Macro-F1}=0.8276$ en RGB ($\text{Recall}=0.9333$ en grietas); el clasificador termográfico IR condicional logró $\text{Macro-F1}=0.8731$ ($\text{Recall}=0.9300$ en \textit{hotspots}); \texttt{YOLOv8n} obtuvo $\text{mAP@50}=0.7580$ ($21.2$~ms en CPU); y el motor RAG en FAISS alcanzó $100\%$ de \textit{Recall@3}, $90\%$ de exactitud de cita por página y $100\%$ de bloqueo adversarial en 20 consultas, integrándose en el grafo LangGraph con $194.46$~ms promedio por escenario y 32 pruebas automatizadas en \texttt{pytest}.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -162,7 +164,7 @@ El desarrollo integró las seis fases de CRISP-DM con prácticas iterativas de s
     \item \textbf{Auditoría y preparación anti-fuga:} Limpieza y estandarización de los cuatro datasets reales y construcción del corpus PDF normativo con trazabilidad de página.
     \item \textbf{Entrenamiento secuencial controlado en CPU:} Entrenamiento de un modelo a la vez (\texttt{MAX\_CPU\_THREADS=4}, \texttt{num\_workers=0}) garantizando estabilidad y reproducibilidad en hardware local sin GPU.
     \item \textbf{Construcción y evaluación del RAG:} Índice híbrido FAISS + TF-IDF con filtro léxico y benchmark de 20 consultas (contestables, fuera de dominio y adversariales).
-    \item \textbf{Orquestación MoE y verificación QA:} Grafo LangGraph con cuatro herramientas \texttt{@tool}, pausa HITL, 6 escenarios end-to-end y 31 pruebas automatizadas \texttt{pytest}.
+    \item \textbf{Orquestación MoE y verificación QA:} Grafo LangGraph con cuatro herramientas \texttt{@tool}, pausa HITL, 6 escenarios end-to-end y 32 pruebas automatizadas \texttt{pytest}.
     \item \textbf{Despliegue dual (WebApp + Streamlit):} Construcción de la WebApp Gemelo Digital (React~19 + FastAPI + SQLite) y consola analítica multipágina en Streamlit, 100\% funcionales en modo \textit{offline}.
 \end{enumerate}
 
@@ -503,7 +505,7 @@ Alineado a NIST AI 600-1 \cite{nist2024}, SolarGuard AI aplica cuatro capas veri
     \item \textbf{Límites operativos estrictos:} Prohibición absoluta de emitir comandos de desconexión eléctrica o diagnóstico interno sin IR/medición; aprobación humana obligatoria (HITL) antes de emitir cualquier orden simulada.
     \item \textbf{Defensas activas y aislamiento:} Tratamiento de fragmentos RAG exclusivamente como datos pasivos ($100\%$ bloqueo de \textit{Prompt Injection}), parada por incertidumbre visual ($<0.60$) y validación estricta de rutas en \texttt{/api/media} para impedir acceso fuera de \texttt{datasets/}, \texttt{data/samples/} y \texttt{artifacts/cache/}.
     \item \textbf{Observabilidad y resiliencia \textit{offline}:} Logging dual (consola coloreada y archivo diario \texttt{logs/solarguard\_YYYY-MM-DD.log}), telemetría multiplataforma por evento y cadena de fallback LLM (modelos Gemini \textit{free tier} $\rightarrow$ síntesis determinista \textit{offline}).
-    \item \textbf{Suite automatizada (\texttt{pytest} + \texttt{AppTest}):} 31 pruebas distribuidas en 7 módulos: \texttt{test\_webapp\_api.py} (6), \texttt{test\_rag.py} (5), \texttt{test\_logging.py} (5), \texttt{test\_ml.py} (4), \texttt{test\_vision.py} (4), \texttt{test\_agent.py} (4) y \texttt{test\_ui.py} (3).
+    \item \textbf{Suite automatizada (\texttt{pytest} + \texttt{AppTest}):} 32 pruebas distribuidas en 7 módulos: \texttt{test\_webapp\_api.py} (6), \texttt{test\_rag.py} (5), \texttt{test\_logging.py} (5), \texttt{test\_vision.py} (5), \texttt{test\_ml.py} (4), \texttt{test\_agent.py} (4) y \texttt{test\_ui.py} (3).
 \end{enumerate}
 
 % ==============================================================================
@@ -584,7 +586,7 @@ Este apéndice describe paso a paso cómo instalar y poner en marcha \textbf{Sol
 \textbf{Componente} & \textbf{Requisito / Enlace oficial} & \textbf{¿Para qué se utiliza?} \\
 \midrule
 Repositorio GitHub & \url{https://github.com/Gmatiasvc/SI-FINAL} & Código fuente, modelos entrenados (\texttt{artifacts/models/}), índice FAISS y 28 muestras mínimas (\texttt{data/samples/}). \\
-Datasets completos (.zip) & \url{https://drive.google.com/file/d/1bhPy3zehNhGK8DVgPxxmEc4WLPui5lFd/view?usp=sharing} & Archivo comprimido ($\sim 484$~MB) con los 4 conjuntos de datos originales para reentrenar modelos desde cero. \\
+Datasets completos (.zip) & \url{https://drive.google.com/file/d/1bhPy3zehNhGK8DVgPxxmEc4WLPui5lFd/view?usp=sharing} & Respaldo comprimido en Google Drive que incluye la carpeta \texttt{datasets/} ($\sim 484$~MB) necesaria para reentrenar los modelos desde cero. \\
 Python (64 bits) & Versión 3.13 recomendada (\texttt{>=3.11}) con \texttt{pip} y \texttt{venv}. & Ejecuta backend, modelos ML/Visión/RAG, pruebas \texttt{pytest}, FastAPI y Streamlit. \\
 Git & Cliente \texttt{git} (o descarga ZIP desde GitHub). & Clonar el proyecto en la carpeta local o VM. \\
 Node.js LTS + \texttt{npm} & Node.js v18+ (recomendado v20/v22 LTS). & Requerido únicamente para compilar y servir la WebApp React/Vite (\textbf{Proceso 3}). \\
@@ -593,7 +595,7 @@ Node.js LTS + \texttt{npm} & Node.js v18+ (recomendado v20/v22 LTS). & Requerido
 \end{tabular}
 \end{table}
 
-\textbf{Nota importante sobre los datasets:} El repositorio de GitHub ya incluye los 4 modelos entrenados, el índice vectorial FAISS y un paquete mínimo de 28 fotografías reales en \texttt{data/samples/} ($4.2$~MB), por lo que el sistema y las 31 pruebas automatizadas funcionan inmediatamente tras clonar. Descargar el archivo \texttt{.zip} de Google Drive es obligatorio si se desea \textbf{reentrenar los modelos} desde cero o acceder al volumen completo de datos ($\sim 22{,}000$ imágenes y registros CSV).
+\textbf{Nota importante sobre los datasets:} El repositorio de GitHub ya incluye los 4 modelos entrenados, el índice vectorial FAISS y un paquete mínimo de 28 fotografías reales en \texttt{data/samples/} ($4.2$~MB), por lo que el sistema y las 32 pruebas automatizadas funcionan inmediatamente tras clonar. Descargar el archivo \texttt{.zip} de Google Drive es obligatorio si se desea \textbf{reentrenar los modelos} desde cero o acceder al volumen completo de datos ($\sim 22{,}000$ imágenes y registros CSV). Use \textbf{siempre el código clonado desde GitHub} (contiene las correcciones para Windows/Linux) y extraiga del \texttt{.zip} de Drive únicamente la carpeta \texttt{datasets/}.
 
 \textbf{Preparación rápida del sistema operativo (solo si faltan utilidades base):}
 \begin{itemize}
@@ -654,19 +656,20 @@ Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
 
 \subsection{Paso 2: Descarga, ubicación y estructura explícita de los Datasets}
 
-Descargue el archivo \texttt{.zip} desde Google Drive (\url{https://drive.google.com/file/d/1bhPy3zehNhGK8DVgPxxmEc4WLPui5lFd/view?usp=sharing}):
+Descargue el archivo \texttt{.zip} desde Google Drive (\url{https://drive.google.com/file/d/1bhPy3zehNhGK8DVgPxxmEc4WLPui5lFd/view?usp=sharing}). \textbf{Advertencia importante:} Actualmente este \texttt{.zip} de Google Drive contiene una copia completa del proyecto (incluyendo su subcarpeta \texttt{datasets/}), y no solo los datasets aislados. Por ello, \textbf{no lo descomprima directamente dentro de \texttt{SI-FINAL/datasets/}}; extráigalo primero en una carpeta temporal y mueva únicamente las 4 carpetas de datos a \texttt{SI-FINAL/datasets/}:
 \begin{itemize}
-    \item \textbf{En Linux (por terminal/SSH):} dentro del entorno \texttt{.venv} activado y en la carpeta \texttt{SI-FINAL}:
+    \item \textbf{En Linux (por terminal/SSH):} dentro del entorno \texttt{.venv} activado y en la carpeta \texttt{SI-FINAL} (el comando Python inferior detecta automáticamente dónde quedó \texttt{datasets/} dentro del ZIP y copia solo las 4 carpetas necesarias):
     \begin{lstlisting}
 pip install gdown
-gdown 1bhPy3zehNhGK8DVgPxxmEc4WLPui5lFd -O datasets.zip
-mkdir -p datasets
-unzip -q datasets.zip -d datasets
+gdown 1bhPy3zehNhGK8DVgPxxmEc4WLPui5lFd -O drive_backup.zip
+unzip -q drive_backup.zip -d tmp_drive
+python -c "import shutil; from pathlib import Path; root=Path('tmp_drive'); src=next(p for p in [root, *root.rglob('datasets'), *root.iterdir()] if p.is_dir() and (p/'InfraredSolarModules').is_dir()); dst=Path('datasets'); dst.mkdir(exist_ok=True); [shutil.copytree(d, dst/d.name, dirs_exist_ok=True) for d in src.iterdir() if d.is_dir()]"
+rm -rf tmp_drive drive_backup.zip
     \end{lstlisting}
-    \item \textbf{En Windows:} descargue el archivo \texttt{.zip} en el navegador, cree la carpeta \texttt{SI-FINAL\textbackslash datasets\textbackslash} si no existe y extraiga allí el contenido.
+    \item \textbf{En Windows:} descargue el \texttt{.zip} en el navegador y extráigalo en una carpeta temporal (por ejemplo \texttt{Descargas\textbackslash drive\_temp\textbackslash}). Abra la subcarpeta \texttt{datasets} que aparece dentro de esa extracción y copie sus 4 carpetas hacia \texttt{SI-FINAL\textbackslash datasets\textbackslash} (no sobrescriba el código clonado de GitHub con los archivos viejos del respaldo). Al finalizar, puede borrar \texttt{drive\_temp} y el \texttt{.zip}.
 \end{itemize}
 
-\textbf{Cuidado con la doble carpeta al descomprimir:} Un error común al extraer un ZIP es crear \texttt{SI-FINAL/datasets/datasets/...} o una carpeta intermedia con el nombre del ZIP. Las 4 carpetas de datos deben quedar \textbf{inmediatamente dentro de \texttt{SI-FINAL/datasets/}}, respetando mayúsculas, minúsculas y espacios exactos según el árbol siguiente:
+\textbf{Cuidado con la doble carpeta al descomprimir:} Asegúrese de no crear \texttt{SI-FINAL/datasets/datasets/...} ni copiar todo el proyecto dentro de \texttt{datasets/}. Las 4 carpetas de datos deben quedar \textbf{inmediatamente dentro de \texttt{SI-FINAL/datasets/}}, respetando mayúsculas, minúsculas y espacios exactos según el árbol siguiente:
 
 \begin{lstlisting}
 SI-FINAL/
@@ -706,7 +709,7 @@ SI-FINAL/
 |           \-- labels/                          (etiquetas .txt de prueba)
 |-- app_pages/                                   (subpáginas de la consola Streamlit)
 |-- src/                                         (código fuente modular del backend)
-|-- tests/                                       (suite de 31 pruebas pytest)
+|-- tests/                                       (suite de 32 pruebas pytest)
 |-- webapp/                                      (aplicación web React 19 + TypeScript + Vite)
 |-- streamlit_app.py                             (punto de entrada Streamlit)
 \-- requirements.txt                             (dependencias Windows y Linux)
@@ -716,7 +719,7 @@ SI-FINAL/
 \begin{lstlisting}
 python -c "from pathlib import Path; reqs=['datasets/Solar Power Generation Data/Plant_1_Generation_Data.csv','datasets/Solar Power Generation Data/Plant_1_Weather_Sensor_Data.csv','datasets/Solar Panel Images Clean and Faulty Images/Clean','datasets/InfraredSolarModules/module_metadata.json','datasets/InfraredSolarModules/images','datasets/mixed_1 Computer Vision Dataset/data.yaml','datasets/mixed_1 Computer Vision Dataset/train/images','datasets/mixed_1 Computer Vision Dataset/test/images']; print('\n'.join(f'{r} -> OK' if Path(r).exists() else f'{r} -> FALTA' for r in reqs))"
 \end{lstlisting}
-Todas las líneas deben imprimir \texttt{-> OK}. Si alguna imprime \texttt{-> FALTA}, verifique si se creó una subcarpeta extra dentro de \texttt{datasets/} (por ejemplo \texttt{datasets/datasets/}) y mueva las 4 carpetas principales un nivel arriba. Si descargó en Linux dentro de \texttt{datasets.zip}, puede borrar el ZIP al terminar (\texttt{rm datasets.zip}).
+Todas las líneas deben imprimir \texttt{-> OK}. Si alguna imprime \texttt{-> FALTA}, verifique si se creó una subcarpeta extra dentro de \texttt{datasets/} (por ejemplo \texttt{datasets/datasets/}) y mueva las 4 carpetas principales un nivel arriba.
 
 \subsection{Paso 3: Verificación integral (\texttt{pytest}) y reentrenamiento opcional}
 
@@ -724,11 +727,12 @@ Antes de abrir las interfaces web, ejecute la suite completa de pruebas automati
 \begin{lstlisting}
 pytest -v
 \end{lstlisting}
-La ejecución debe finalizar sin errores reportando \textbf{\texttt{31 passed}}.
+La ejecución debe finalizar sin errores reportando \textbf{\texttt{32 passed}}.
 
-\textbf{Reentrenamiento secuencial desde cero (opcional):} Si desea regenerar todos los artefactos en disco usando los datasets completos, ejecute estos comandos \textbf{estrictamente uno a la vez} (en secuencia, nunca en terminales paralelas, para no saturar CPU/RAM):
+\textbf{Reentrenamiento secuencial desde cero (opcional):} Si desea regenerar todos los artefactos en disco usando los datasets completos, ejecute estos comandos \textbf{estrictamente uno a la vez} (en secuencia, nunca en terminales paralelas, para no saturar CPU/RAM). Nota: el paso \texttt{src.data.vision\_prep} regenera en \texttt{artifacts/cache/} las muestras sintéticas \texttt{vista no evaluable} (no versionadas en Git) antes de entrenar RGB:
 \begin{lstlisting}
 python -m src.ml.train_tabular
+python -m src.data.vision_prep
 python -m src.vision.train_rgb
 python -m src.vision.train_thermal
 python -m src.vision.train_yolo
@@ -818,6 +822,8 @@ tunnels:
 PowerShell: \textit{«Activate.ps1 cannot be loaded because running scripts is disabled»} & Política de ejecución restrictiva por defecto en Windows. & Ejecute \texttt{Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned} y reactive \texttt{.\textbackslash .venv\textbackslash Scripts\textbackslash Activate.ps1} (o use \texttt{cmd.exe} con \texttt{activate.bat}). \\
 \texttt{ModuleNotFoundError} o \textit{«uvicorn / streamlit no se reconoce»} & Abrió una nueva terminal y olvidó activar el entorno \texttt{.venv}. & Regrese a \texttt{SI-FINAL} y active \texttt{.venv} (\texttt{source .venv/bin/activate} en Linux o \texttt{.\textbackslash .venv\textbackslash Scripts\textbackslash Activate.ps1} en Windows) hasta ver \texttt{(.venv)}. \\
 \texttt{No module named 'venv'} en Linux & Paquete \texttt{python3-venv} no viene preinstalado en Debian/Ubuntu. & Ejecute \texttt{sudo apt update \&\& sudo apt install -y python3-venv} y repita \texttt{python3 -m venv .venv}. \\
+\texttt{ResolutionImpossible} (\texttt{tenacity==9.2.1} vs. \texttt{google-genai}) o \texttt{torch==2.15.0+cpu} no hallado & Usó un \texttt{requirements.txt} antiguo (del ZIP de Drive o commit previo) antes de la corrección. & Ejecute \texttt{git pull} desde GitHub (ya fija \texttt{tenacity==9.1.4} y el índice PyTorch CPU) y reintente \texttt{pip install -r requirements.txt}. \\
+\texttt{FileNotFoundError} en \path{artifacts/cache/synthetic_non_evaluable/} al ejecutar \texttt{train\_rgb} & La caché de muestras sintéticas no se versiona en Git (\texttt{.gitignore}) y aún no se generó localmente. & Ejecute \texttt{python -m src.data.vision\_prep} antes de \texttt{python -m src.vision.train\_rgb} (o haga \texttt{git pull}; la versión actual lo regenera automáticamente). \\
 \texttt{FileNotFoundError} al entrenar o el script de chequeo marca \texttt{FALTA} & El ZIP se extrajo creando doble carpeta (\texttt{datasets/datasets/...}) o con nombre distinto. & Mueva las 4 carpetas directamente dentro de \texttt{SI-FINAL/datasets/} siguiendo el árbol del Paso~2 y repita el comando de verificación. \\
 La WebApp abre en \texttt{:5173}, pero muestra error de red / API caída & El \textbf{Proceso 2} (FastAPI en \texttt{:8000}) no está encendido. & Abra la Terminal~2, active \texttt{.venv}, ejecute \texttt{uvicorn src.api.server:app -{}-host 0.0.0.0 -{}-port 8000} y recargue el navegador. \\
 \texttt{npm no se reconoce} en Terminal~3 & Node.js no está instalado (o se instaló con la terminal ya abierta). & Instale Node.js LTS (\url{https://nodejs.org}), cierre la terminal, abra una nueva en \texttt{SI-FINAL/webapp} y ejecute \texttt{npm install}. \\

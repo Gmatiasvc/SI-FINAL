@@ -6,6 +6,7 @@ import pandas as pd
 import pytest
 
 from src.core.config import RGB_CLASSES, SPLITS_DIR, THERMAL_CLASSES, resolve_project_path
+from src.data import load_or_prepare_image_splits
 from src.vision.inference import (
     VisionInputError,
     clasificar_panel,
@@ -52,3 +53,35 @@ def test_clasificar_termografia_ir() -> None:
 def test_vision_rejects_missing_file(tmp_path) -> None:
     with pytest.raises(VisionInputError):
         clasificar_panel(tmp_path / "archivo_inexistente_solarguard.jpg")
+
+
+def test_load_or_prepare_image_splits_regenerates_missing_cache(tmp_path) -> None:
+    existing_img = tmp_path / "ok.jpg"
+    existing_img.write_bytes(b"fake")
+    missing_img = tmp_path / "missing_synth.jpg"
+
+    csv_path = tmp_path / "rgb_splits.csv"
+    pd.DataFrame([{"image_path": str(existing_img), "label": "panel limpio"}]).to_csv(
+        csv_path, index=False
+    )
+
+    called = {"count": 0}
+
+    def fake_prepare() -> pd.DataFrame:
+        called["count"] += 1
+        return pd.DataFrame([{"image_path": str(existing_img), "label": "panel limpio"}])
+
+    df_ok = load_or_prepare_image_splits(csv_path, fake_prepare)
+    assert len(df_ok) == 1
+    assert called["count"] == 0
+
+    pd.DataFrame(
+        [
+            {"image_path": str(existing_img), "label": "panel limpio"},
+            {"image_path": str(missing_img), "label": "vista no evaluable"},
+        ]
+    ).to_csv(csv_path, index=False)
+
+    df_regen = load_or_prepare_image_splits(csv_path, fake_prepare)
+    assert len(df_regen) == 1
+    assert called["count"] == 1

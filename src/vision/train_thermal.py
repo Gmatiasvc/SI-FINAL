@@ -52,6 +52,7 @@ from src.core.config import (  # noqa: E402
 )
 from src.core.logging_config import get_logger, log_section  # noqa: E402
 from src.core.telemetry import log_metric, track_event  # noqa: E402
+from src.data import load_or_prepare_image_splits  # noqa: E402
 from src.data.thermal_prep import prepare_thermal_splits  # noqa: E402
 
 logger = get_logger(__name__)
@@ -127,7 +128,7 @@ def train_and_evaluate_thermal() -> Dict[str, Any]:
     log_section(logger, "ENTRENAMIENTO TERMOGRAFÍA IR — 3 CLASES (EXPERTO 3)")
 
     splits_csv = SPLITS_DIR / "thermal_splits.csv"
-    df = pd.read_csv(splits_csv) if splits_csv.exists() else prepare_thermal_splits()
+    df = load_or_prepare_image_splits(splits_csv, prepare_thermal_splits, logger_obj=logger)
 
     train_df = df[df["split"] == "train"].reset_index(drop=True)
     val_df = df[df["split"] == "val"].reset_index(drop=True)
