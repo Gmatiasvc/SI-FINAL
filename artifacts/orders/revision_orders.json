@@ -309,5 +309,24 @@
     "approved_by_human": true,
     "reviewer_note": "OK pytest",
     "status": "EMITIDA_SIMULADA"
+  },
+  {
+    "order_id": "ORD-20261204-EA1B89",
+    "created_at_utc": "2026-12-04T03:13:09.641821+00:00",
+    "panel_id": "PANEL-TEST-S3",
+    "priority": "MEDIA",
+    "diagnosis_summary": "Visual=suciedad visible (confianza 1.00) | Térmica=Normal térmico (confianza 0.47)",
+    "pasos_revision": [
+      "Verificar lecturas de tensión DC (Voc) y corriente por string en la pantalla local del inversor.",
+      "Inspeccionar visualmente fusibles de string y conectores MC4 sin abrir circuitos bajo carga.",
+      "Registrar la hora exacta e irradiancia ambiental en la bitácora de mantenimiento."
+    ],
+    "citas": [
+      "Manual_Mantenimiento_Inversor_FV_2026.pdf (p. 2)",
+      "Manual_Mantenimiento_Inversor_FV_2026.pdf (p. 1)"
+    ],
+    "approved_by_human": true,
+    "reviewer_note": "OK pytest",
+    "status": "EMITIDA_SIMULADA"
   }
 ]

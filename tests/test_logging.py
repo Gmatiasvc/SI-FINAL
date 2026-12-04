@@ -4,9 +4,12 @@ from __future__ import annotations
 
 import io
 import logging
+import sys
 from datetime import datetime
 from pathlib import Path
 
+from src.core import logging_config as logging_config_mod
+from src.core import telemetry as telemetry_mod
 from src.core.logging_config import (
     ColoredConsoleFormatter,
     DailyFileHandler,
@@ -14,7 +17,7 @@ from src.core.logging_config import (
     get_daily_log_path,
     get_logger,
 )
-from src.core.telemetry import TelemetryRecorder, track_event
+from src.core.telemetry import TelemetryRecorder, get_process_memory_mb, track_event
 
 
 def test_colored_formatter_includes_ansi_and_plain_strips_ansi() -> None:
@@ -66,3 +69,30 @@ def test_default_logger_and_daily_path() -> None:
     log = get_logger("tests.logging")
     log.info("Verificando logger principal con salida diaria")
     assert get_daily_log_path().exists()
+
+
+def test_telemetry_memory_works_without_unix_resource(monkeypatch) -> None:
+    orig_exists = Path.exists
+
+    def fake_exists(self: Path) -> bool:
+        if str(self) == "/proc/self/status":
+            return False
+        return orig_exists(self)
+
+    monkeypatch.setattr(Path, "exists", fake_exists)
+    monkeypatch.setattr(telemetry_mod, "resource", None)
+    assert get_process_memory_mb() > 0.0
+
+    monkeypatch.setattr(telemetry_mod, "psutil", None)
+    assert get_process_memory_mb() == 0.0
+
+
+def test_windows_console_reconfigures_non_utf8_stdout(monkeypatch) -> None:
+    buf = io.TextIOWrapper(io.BytesIO(), encoding="cp1252", errors="strict")
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setattr(sys, "stdout", buf)
+
+    logging_config_mod._prepare_windows_console(use_color=False)
+    assert buf.encoding.lower().replace("_", "-") == "utf-8"
+    assert buf.errors == "replace"
+    buf.close()

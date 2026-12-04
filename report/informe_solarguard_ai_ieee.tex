@@ -13,6 +13,7 @@
 \usepackage{array}
 \usepackage{multirow}
 \usepackage{xcolor}
+\usepackage{listings}
 \usepackage{url}
 \usepackage[hidelinks]{hyperref}
 \usepackage{subcaption}
@@ -20,9 +21,32 @@
 
 \graphicspath{{figures/}}
 
+\definecolor{codebg}{HTML}{F8FAFC}
+\definecolor{codeborder}{HTML}{CBD5E1}
+\lstset{
+    backgroundcolor=\color{codebg},
+    basicstyle=\ttfamily\footnotesize,
+    breaklines=true,
+    breakatwhitespace=false,
+    columns=fullflexible,
+    keepspaces=true,
+    frame=single,
+    rulecolor=\color{codeborder},
+    xleftmargin=4pt,
+    xrightmargin=4pt,
+    aboveskip=6pt,
+    belowskip=6pt,
+    showstringspaces=false,
+    literate=
+      {á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+      {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+      {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {ü}{{\"u}}1 {Ü}{{\"U}}1
+}
+
 \addto\captionsspanish{%
   \renewcommand{\abstractname}{Resumen}%
   \renewcommand{\refname}{Referencias}%
+  \renewcommand{\appendixname}{Apéndice}%
   \renewcommand{\tablename}{TABLA}%
   \renewcommand{\figurename}{Fig.}%
 }
@@ -52,7 +76,7 @@ Curso: Sistemas Inteligentes (VI Ciclo · Semestre 2026-II) · Grupo 09 · Truji
 % RESUMEN Y PALABRAS CLAVE
 % ==============================================================================
 \begin{abstract}
-Este artículo documenta el diseño, fundamento teórico, especificaciones de entrenamiento, evaluación experimental y despliegue completo de \textbf{SolarGuard AI}, un sistema inteligente híbrido orientado a recomendar inspecciones técnicas en instalaciones fotovoltaicas (FV) a partir de discrepancias de generación eléctrica, inspección visual multimodal y respaldo documental verificable. Siguiendo la metodología CRISP-DM y el patrón funcional \textit{Mixture of Experts} (MoE) orquestado sobre \textbf{LangGraph}, el sistema coordina cuatro expertos especializados bajo políticas estrictas anti-fuga (\textit{No Data Leakage}), controles de seguridad (\textit{guardrails} anti-\textit{prompt injection}, parada por incertidumbre $<0.60$ e intervención humana obligatoria \textit{Human-in-the-Loop}) y una doble capa de presentación 100\% operable localmente: una \textbf{WebApp Gemelo Digital} en React~19 + TypeScript + FastAPI + SQLite y una consola analítica multipágina en Streamlit. En evaluación sobre conjuntos de prueba intactos, \texttt{GradientBoostingRegressor} redujo el MAE tabular de 23.266~kWh (baseline lineal) a 16.867~kWh ($\text{nMAE}=1.421\%$, $-27.5\%$); \texttt{MobileNetV3-Small} deduplicado con \texttt{pHash} alcanzó $\text{Macro-F1}=0.8276$ en RGB ($\text{Recall}=0.9333$ en grietas); el clasificador termográfico IR condicional logró $\text{Macro-F1}=0.8731$ ($\text{Recall}=0.9300$ en \textit{hotspots}); \texttt{YOLOv8n} obtuvo $\text{mAP@50}=0.7580$ ($21.2$~ms en CPU); y el motor RAG en FAISS alcanzó $100\%$ de \textit{Recall@3}, $90\%$ de exactitud de cita por página y $100\%$ de bloqueo adversarial en 20 consultas, integrándose en el grafo LangGraph con $194.46$~ms promedio por escenario y 29 pruebas automatizadas en \texttt{pytest}.
+Este artículo documenta el diseño, fundamento teórico, especificaciones de entrenamiento, evaluación experimental y despliegue completo de \textbf{SolarGuard AI}, un sistema inteligente híbrido orientado a recomendar inspecciones técnicas en instalaciones fotovoltaicas (FV) a partir de discrepancias de generación eléctrica, inspección visual multimodal y respaldo documental verificable. Siguiendo la metodología CRISP-DM y el patrón funcional \textit{Mixture of Experts} (MoE) orquestado sobre \textbf{LangGraph}, el sistema coordina cuatro expertos especializados bajo políticas estrictas anti-fuga (\textit{No Data Leakage}), controles de seguridad (\textit{guardrails} anti-\textit{prompt injection}, parada por incertidumbre $<0.60$ e intervención humana obligatoria \textit{Human-in-the-Loop}) y una doble capa de presentación 100\% operable localmente: una \textbf{WebApp Gemelo Digital} en React~19 + TypeScript + FastAPI + SQLite y una consola analítica multipágina en Streamlit. En evaluación sobre conjuntos de prueba intactos, \texttt{GradientBoostingRegressor} redujo el MAE tabular de 23.266~kWh (baseline lineal) a 16.867~kWh ($\text{nMAE}=1.421\%$, $-27.5\%$); \texttt{MobileNetV3-Small} deduplicado con \texttt{pHash} alcanzó $\text{Macro-F1}=0.8276$ en RGB ($\text{Recall}=0.9333$ en grietas); el clasificador termográfico IR condicional logró $\text{Macro-F1}=0.8731$ ($\text{Recall}=0.9300$ en \textit{hotspots}); \texttt{YOLOv8n} obtuvo $\text{mAP@50}=0.7580$ ($21.2$~ms en CPU); y el motor RAG en FAISS alcanzó $100\%$ de \textit{Recall@3}, $90\%$ de exactitud de cita por página y $100\%$ de bloqueo adversarial en 20 consultas, integrándose en el grafo LangGraph con $194.46$~ms promedio por escenario y 31 pruebas automatizadas en \texttt{pytest}.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -138,7 +162,7 @@ El desarrollo integró las seis fases de CRISP-DM con prácticas iterativas de s
     \item \textbf{Auditoría y preparación anti-fuga:} Limpieza y estandarización de los cuatro datasets reales y construcción del corpus PDF normativo con trazabilidad de página.
     \item \textbf{Entrenamiento secuencial controlado en CPU:} Entrenamiento de un modelo a la vez (\texttt{MAX\_CPU\_THREADS=4}, \texttt{num\_workers=0}) garantizando estabilidad y reproducibilidad en hardware local sin GPU.
     \item \textbf{Construcción y evaluación del RAG:} Índice híbrido FAISS + TF-IDF con filtro léxico y benchmark de 20 consultas (contestables, fuera de dominio y adversariales).
-    \item \textbf{Orquestación MoE y verificación QA:} Grafo LangGraph con cuatro herramientas \texttt{@tool}, pausa HITL, 6 escenarios end-to-end y 29 pruebas automatizadas \texttt{pytest}.
+    \item \textbf{Orquestación MoE y verificación QA:} Grafo LangGraph con cuatro herramientas \texttt{@tool}, pausa HITL, 6 escenarios end-to-end y 31 pruebas automatizadas \texttt{pytest}.
     \item \textbf{Despliegue dual (WebApp + Streamlit):} Construcción de la WebApp Gemelo Digital (React~19 + FastAPI + SQLite) y consola analítica multipágina en Streamlit, 100\% funcionales en modo \textit{offline}.
 \end{enumerate}
 
@@ -477,9 +501,9 @@ La ejecución integral de los 6 escenarios representativos en \texttt{src/agents
 Alineado a NIST AI 600-1 \cite{nist2024}, SolarGuard AI aplica cuatro capas verificables de gobernanza:
 \begin{enumerate}
     \item \textbf{Límites operativos estrictos:} Prohibición absoluta de emitir comandos de desconexión eléctrica o diagnóstico interno sin IR/medición; aprobación humana obligatoria (HITL) antes de emitir cualquier orden simulada.
-    \item \textbf{Defensas activas y aislamiento:} Tratamiento de fragmentos RAG exclusivamente como datos pasivos ($100\%$ bloqueo de \textit{Prompt Injection}), parada por incertidumbre visual ($<0.60$) y validación estricta de rutas en \texttt{/api/media} para impedir acceso fuera de \texttt{datasets/} y \texttt{artifacts/cache/}.
-    \item \textbf{Observabilidad y resiliencia \textit{offline}:} Logging dual (consola coloreada y archivo diario \texttt{logs/solarguard\_YYYY-MM-DD.log}), telemetría por evento y cadena de fallback LLM (modelos Gemini \textit{free tier} $\rightarrow$ síntesis determinista \textit{offline}).
-    \item \textbf{Suite automatizada (\texttt{pytest} + \texttt{AppTest}):} 29 pruebas distribuidas en 7 módulos: \texttt{test\_webapp\_api.py} (6), \texttt{test\_rag.py} (5), \texttt{test\_ml.py} (4), \texttt{test\_vision.py} (4), \texttt{test\_agent.py} (4), \texttt{test\_logging.py} (3) y \texttt{test\_ui.py} (3).
+    \item \textbf{Defensas activas y aislamiento:} Tratamiento de fragmentos RAG exclusivamente como datos pasivos ($100\%$ bloqueo de \textit{Prompt Injection}), parada por incertidumbre visual ($<0.60$) y validación estricta de rutas en \texttt{/api/media} para impedir acceso fuera de \texttt{datasets/}, \texttt{data/samples/} y \texttt{artifacts/cache/}.
+    \item \textbf{Observabilidad y resiliencia \textit{offline}:} Logging dual (consola coloreada y archivo diario \texttt{logs/solarguard\_YYYY-MM-DD.log}), telemetría multiplataforma por evento y cadena de fallback LLM (modelos Gemini \textit{free tier} $\rightarrow$ síntesis determinista \textit{offline}).
+    \item \textbf{Suite automatizada (\texttt{pytest} + \texttt{AppTest}):} 31 pruebas distribuidas en 7 módulos: \texttt{test\_webapp\_api.py} (6), \texttt{test\_rag.py} (5), \texttt{test\_logging.py} (5), \texttt{test\_ml.py} (4), \texttt{test\_vision.py} (4), \texttt{test\_agent.py} (4) y \texttt{test\_ui.py} (3).
 \end{enumerate}
 
 % ==============================================================================
@@ -536,5 +560,272 @@ J. Alammar and M. Grootendorst, \textit{Hands-On Large Language Models: Language
 LangChain, ``LangGraph: Building stateful, multi-actor applications with LLMs,'' 2025. [Online]. Available: \url{https://langchain-ai.github.io/langgraph/}
 
 \end{thebibliography}
+
+% ==============================================================================
+% APÉNDICE A: GUÍA DETALLADA DE INSTALACIÓN, DATASETS Y DESPLIEGUE
+% ==============================================================================
+\onecolumn
+\raggedbottom
+\appendices
+\section{Guía Detallada de Instalación, Estructura de Datasets y Despliegue (Linux y Windows)}
+\label{app:instalacion}
+
+Este apéndice describe paso a paso cómo instalar y poner en marcha \textbf{SolarGuard AI} desde cero en \textbf{Linux} (Ubuntu/Debian o máquina virtual por SSH) y en \textbf{Windows 10/11}, asumiendo únicamente que Python ya se encuentra instalado y sin requerir experiencia previa en depuración.
+
+\subsection{Recursos oficiales y requisitos previos}
+
+\begin{table}[H]
+\centering
+\caption{Recursos oficiales y software requerido antes de iniciar la instalación.}
+\label{tab:requisitos_despliegue}
+\footnotesize
+\begin{tabular}{>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{6.0cm}>{\raggedright\arraybackslash}p{6.6cm}}
+\toprule
+\textbf{Componente} & \textbf{Requisito / Enlace oficial} & \textbf{¿Para qué se utiliza?} \\
+\midrule
+Repositorio GitHub & \url{https://github.com/Gmatiasvc/SI-FINAL} & Código fuente, modelos entrenados (\texttt{artifacts/models/}), índice FAISS y 28 muestras mínimas (\texttt{data/samples/}). \\
+Datasets completos (.zip) & \url{https://drive.google.com/file/d/1bhPy3zehNhGK8DVgPxxmEc4WLPui5lFd/view?usp=sharing} & Archivo comprimido ($\sim 484$~MB) con los 4 conjuntos de datos originales para reentrenar modelos desde cero. \\
+Python (64 bits) & Versión 3.13 recomendada (\texttt{>=3.11}) con \texttt{pip} y \texttt{venv}. & Ejecuta backend, modelos ML/Visión/RAG, pruebas \texttt{pytest}, FastAPI y Streamlit. \\
+Git & Cliente \texttt{git} (o descarga ZIP desde GitHub). & Clonar el proyecto en la carpeta local o VM. \\
+Node.js LTS + \texttt{npm} & Node.js v18+ (recomendado v20/v22 LTS). & Requerido únicamente para compilar y servir la WebApp React/Vite (\textbf{Proceso 3}). \\
+\texttt{tmux} y \texttt{ngrok} (Opcional) & Solo para máquinas virtuales por SSH. & Mantener los 3 procesos activos al cerrar SSH y exponer URLs públicas HTTPS. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Nota importante sobre los datasets:} El repositorio de GitHub ya incluye los 4 modelos entrenados, el índice vectorial FAISS y un paquete mínimo de 28 fotografías reales en \texttt{data/samples/} ($4.2$~MB), por lo que el sistema y las 31 pruebas automatizadas funcionan inmediatamente tras clonar. Descargar el archivo \texttt{.zip} de Google Drive es obligatorio si se desea \textbf{reentrenar los modelos} desde cero o acceder al volumen completo de datos ($\sim 22{,}000$ imágenes y registros CSV).
+
+\textbf{Preparación rápida del sistema operativo (solo si faltan utilidades base):}
+\begin{itemize}
+    \item \textbf{En Ubuntu/Debian (Linux):} ejecute \texttt{sudo apt update \&\& sudo apt install -y python3-venv python3-pip git unzip} para asegurar soporte de entornos virtuales y descompresión.
+    \item \textbf{En Windows 10/11:} abra \textbf{PowerShell} y verifique Python con \texttt{py -{}-version} (o \texttt{python -{}-version}). Evite clonar el proyecto dentro de carpetas sincronizadas con OneDrive; use una ruta corta y limpia como \texttt{C:\textbackslash proyectos\textbackslash SI-FINAL}.
+\end{itemize}
+
+\subsection{Paso 1: Clonar el repositorio, crear entorno virtual e instalar dependencias}
+
+\textbf{Opción A — En Linux (Terminal o SSH):}
+\begin{lstlisting}
+# 1. Descargar el proyecto desde GitHub y entrar a la carpeta
+git clone https://github.com/Gmatiasvc/SI-FINAL.git
+cd SI-FINAL
+
+# 2. Crear y activar el entorno virtual limpio (.venv)
+python3 -m venv .venv
+source .venv/bin/activate
+
+# 3. Actualizar pip e instalar todas las dependencias (PyTorch CPU + IA + Web)
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+
+# 4. Crear archivo de configuración local a partir de la plantilla
+cp .env.example .env
+\end{lstlisting}
+
+\textbf{Opción B — En Windows (PowerShell):}
+\begin{lstlisting}
+# 1. Descargar el proyecto desde GitHub y entrar a la carpeta
+git clone https://github.com/Gmatiasvc/SI-FINAL.git
+cd SI-FINAL
+
+# 2. Crear el entorno virtual con Python 3.13 (si usa otra versión 3.11+, use: python -m venv .venv)
+py -3.13 -m venv .venv
+
+# 3. Activar el entorno virtual
+.\.venv\Scripts\Activate.ps1
+
+# 4. Actualizar pip e instalar dependencias (incluye PyTorch CPU para Windows x86_64)
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+
+# 5. Crear archivo de configuración local
+Copy-Item .env.example .env
+\end{lstlisting}
+
+\textbf{Reglas clave para no cometer errores en este paso:}
+\begin{enumerate}
+    \item \textbf{Confirmar activación:} Al activar \texttt{.venv}, su terminal debe mostrar \texttt{(.venv)} al inicio de la línea. Cada vez que abra una terminal nueva para ejecutar Python, debe repetir \texttt{source .venv/bin/activate} (Linux) o \texttt{.\textbackslash .venv\textbackslash Scripts\textbackslash Activate.ps1} (Windows).
+    \item \textbf{Si PowerShell bloquea \texttt{Activate.ps1}:} Windows suele restringir scripts locales la primera vez con el mensaje \textit{«cannot be loaded because running scripts is disabled»}. Ejecute una única vez:
+    \begin{lstlisting}
+Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
+    \end{lstlisting}
+    y vuelva a ejecutar \texttt{.\textbackslash .venv\textbackslash Scripts\textbackslash Activate.ps1} (alternativamente, use Símbolo del sistema \texttt{cmd.exe} ejecutando \texttt{.\textbackslash .venv\textbackslash Scripts\textbackslash activate.bat}).
+    \item \textbf{Configuración de \texttt{.env}:} Por defecto \texttt{SOLARGUARD\_LLM\_PROVIDER=offline}, por lo que el sistema opera 100\% local sin internet ni claves API. Si desea habilitar Gemini, abra \texttt{.env} con cualquier editor, cambie \texttt{SOLARGUARD\_LLM\_PROVIDER=gemini} y coloque su clave en \texttt{GOOGLE\_API\_KEY=TU\_CLAVE}.
+\end{enumerate}
+
+\subsection{Paso 2: Descarga, ubicación y estructura explícita de los Datasets}
+
+Descargue el archivo \texttt{.zip} desde Google Drive (\url{https://drive.google.com/file/d/1bhPy3zehNhGK8DVgPxxmEc4WLPui5lFd/view?usp=sharing}):
+\begin{itemize}
+    \item \textbf{En Linux (por terminal/SSH):} dentro del entorno \texttt{.venv} activado y en la carpeta \texttt{SI-FINAL}:
+    \begin{lstlisting}
+pip install gdown
+gdown 1bhPy3zehNhGK8DVgPxxmEc4WLPui5lFd -O datasets.zip
+mkdir -p datasets
+unzip -q datasets.zip -d datasets
+    \end{lstlisting}
+    \item \textbf{En Windows:} descargue el archivo \texttt{.zip} en el navegador, cree la carpeta \texttt{SI-FINAL\textbackslash datasets\textbackslash} si no existe y extraiga allí el contenido.
+\end{itemize}
+
+\textbf{Cuidado con la doble carpeta al descomprimir:} Un error común al extraer un ZIP es crear \texttt{SI-FINAL/datasets/datasets/...} o una carpeta intermedia con el nombre del ZIP. Las 4 carpetas de datos deben quedar \textbf{inmediatamente dentro de \texttt{SI-FINAL/datasets/}}, respetando mayúsculas, minúsculas y espacios exactos según el árbol siguiente:
+
+\begin{lstlisting}
+SI-FINAL/
+|-- artifacts/                                   (ya incluido en GitHub)
+|   |-- models/                                  (tabular_best_model.joblib, rgb_classifier.pt,
+|   |                                             thermal_classifier.pt, yolo_panel_detector.pt)
+|   |-- vector_store/                            (solarguard.faiss, vectorizer_bundle.joblib,
+|   |                                             chunks.json)
+|   |-- splits/                                  (splits portables con rutas relativas)
+|   \-- metrics/                                 (archivos JSON de evaluación)
+|-- data/
+|   |-- corpus/                                  (4 manuales PDF técnicos para el motor RAG)
+|   \-- samples/                                 (28 fotografías reales del split test en Git)
+|-- datasets/                                    (<-- AQUÍ se descomprime el ZIP de Google Drive)
+|   |-- Solar Power Generation Data/
+|   |   |-- Plant_1_Generation_Data.csv
+|   |   |-- Plant_1_Weather_Sensor_Data.csv
+|   |   |-- Plant_2_Generation_Data.csv
+|   |   \-- Plant_2_Weather_Sensor_Data.csv
+|   |-- Solar Panel Images Clean and Faulty Images/
+|   |   |-- Bird-drop/                           (fotografías RGB de excrementos de aves)
+|   |   |-- Clean/                               (fotografías RGB de paneles limpios)
+|   |   |-- Dusty/                               (fotografías RGB de polvo/suciedad)
+|   |   |-- Electrical-damage/                   (excluida automáticamente por restricción ética)
+|   |   |-- Physical-Damage/                     (fotografías RGB de grietas/daño físico)
+|   |   \-- Snow-Covered/                        (fotografías RGB de paneles cubiertos/no evaluables)
+|   |-- InfraredSolarModules/
+|   |   |-- module_metadata.json                 (metadatos de 20,000 módulos Raptor Maps)
+|   |   \-- images/                              (20,000 parches IR: 0.jpg ... 19999.jpg)
+|   \-- mixed_1 Computer Vision Dataset/
+|       |-- data.yaml                            (definición de clases YOLO)
+|       |-- train/
+|       |   |-- images/                          (imágenes aéreas de entrenamiento)
+|       |   \-- labels/                          (etiquetas .txt en formato YOLO)
+|       \-- test/
+|           |-- images/                          (imágenes aéreas de prueba intacta)
+|           \-- labels/                          (etiquetas .txt de prueba)
+|-- app_pages/                                   (subpáginas de la consola Streamlit)
+|-- src/                                         (código fuente modular del backend)
+|-- tests/                                       (suite de 31 pruebas pytest)
+|-- webapp/                                      (aplicación web React 19 + TypeScript + Vite)
+|-- streamlit_app.py                             (punto de entrada Streamlit)
+\-- requirements.txt                             (dependencias Windows y Linux)
+\end{lstlisting}
+
+\textbf{Autoverificación automática de la estructura (copiar y pegar en la terminal con \texttt{.venv} activo, válido para Linux y Windows):}
+\begin{lstlisting}
+python -c "from pathlib import Path; reqs=['datasets/Solar Power Generation Data/Plant_1_Generation_Data.csv','datasets/Solar Power Generation Data/Plant_1_Weather_Sensor_Data.csv','datasets/Solar Panel Images Clean and Faulty Images/Clean','datasets/InfraredSolarModules/module_metadata.json','datasets/InfraredSolarModules/images','datasets/mixed_1 Computer Vision Dataset/data.yaml','datasets/mixed_1 Computer Vision Dataset/train/images','datasets/mixed_1 Computer Vision Dataset/test/images']; print('\n'.join(f'{r} -> OK' if Path(r).exists() else f'{r} -> FALTA' for r in reqs))"
+\end{lstlisting}
+Todas las líneas deben imprimir \texttt{-> OK}. Si alguna imprime \texttt{-> FALTA}, verifique si se creó una subcarpeta extra dentro de \texttt{datasets/} (por ejemplo \texttt{datasets/datasets/}) y mueva las 4 carpetas principales un nivel arriba. Si descargó en Linux dentro de \texttt{datasets.zip}, puede borrar el ZIP al terminar (\texttt{rm datasets.zip}).
+
+\subsection{Paso 3: Verificación integral (\texttt{pytest}) y reentrenamiento opcional}
+
+Antes de abrir las interfaces web, ejecute la suite completa de pruebas automatizadas (con \texttt{.venv} activo en la raíz \texttt{SI-FINAL}):
+\begin{lstlisting}
+pytest -v
+\end{lstlisting}
+La ejecución debe finalizar sin errores reportando \textbf{\texttt{31 passed}}.
+
+\textbf{Reentrenamiento secuencial desde cero (opcional):} Si desea regenerar todos los artefactos en disco usando los datasets completos, ejecute estos comandos \textbf{estrictamente uno a la vez} (en secuencia, nunca en terminales paralelas, para no saturar CPU/RAM):
+\begin{lstlisting}
+python -m src.ml.train_tabular
+python -m src.vision.train_rgb
+python -m src.vision.train_thermal
+python -m src.vision.train_yolo
+python -m src.rag.evaluate_rag
+python -m src.agents.runner
+\end{lstlisting}
+
+\subsection{Paso 4: Ejecución de los 3 procesos del sistema}
+
+En operación completa, SolarGuard AI consta de \textbf{3 procesos independientes} que corren en \textbf{3 terminales abiertas por separado}. La Tabla~\ref{tab:tres_procesos} resume su función, puerto y dependencia.
+
+\begin{table}[H]
+\centering
+\caption{Resumen de los 3 procesos independientes que conforman la plataforma SolarGuard AI.}
+\label{tab:tres_procesos}
+\footnotesize
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.0cm}>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{1.2cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{3.9cm}}
+\toprule
+\textbf{Proceso} & \textbf{Servicio / Tecnología} & \textbf{Puerto} & \textbf{Dependencias / Requisito} & \textbf{URL Local en Navegador} \\
+\midrule
+\textbf{Proceso 1} & Consola Analítica Streamlit (\texttt{streamlit\_app.py}) & \texttt{8501} & Requiere \texttt{.venv} activo. Es autónomo (no necesita Proceso 2 ni 3). & \url{http://localhost:8501} \\
+\textbf{Proceso 2} & Backend API FastAPI + LangGraph + SQLite (\texttt{src.api.server:app}) & \texttt{8000} & Requiere \texttt{.venv} activo. Debe iniciar \textbf{antes} de usar la WebApp. & \url{http://127.0.0.1:8000/api/health} \\
+\textbf{Proceso 3} & Frontend WebApp Gemelo Digital (\texttt{webapp/}, React + Vite) & \texttt{5173} & Requiere Node.js + \texttt{npm} y \textbf{Proceso 2 activo} en \texttt{:8000}. & \url{http://localhost:5173} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\pagebreak[2]
+\noindent\textbf{Terminal 1 — Proceso 1: Consola Analítica Streamlit (puerto \texttt{8501})}\nopagebreak
+\begin{lstlisting}
+# En la raíz SI-FINAL, con .venv activado (source .venv/bin/activate en Linux | .\.venv\Scripts\Activate.ps1 en Windows)
+streamlit run streamlit_app.py --server.address 0.0.0.0 --server.port 8501 --server.headless true
+\end{lstlisting}
+Una vez iniciado, abra \url{http://localhost:8501} en su navegador. Puede dejar esta terminal abierta o cerrarla si únicamente desea utilizar la WebApp Gemelo Digital.
+
+\noindent\textbf{Terminal 2 — Proceso 2: Backend API FastAPI (puerto \texttt{8000})}\nopagebreak
+\begin{lstlisting}
+# En una SEGUNDA terminal en SI-FINAL, con .venv activado
+uvicorn src.api.server:app --host 0.0.0.0 --port 8000
+\end{lstlisting}
+Espere a ver el mensaje \texttt{Application startup complete}. Para confirmar que está vivo, abra \url{http://127.0.0.1:8000/api/health} en su navegador; debe devolver un JSON con \texttt{"status": "ok"}. \textbf{No cierre esta terminal.}
+
+\noindent\textbf{Terminal 3 — Proceso 3: Frontend WebApp React + Vite (puerto \texttt{5173})}\nopagebreak
+\begin{lstlisting}
+# En una TERCERA terminal en SI-FINAL (no requiere .venv, usa Node.js)
+cd webapp
+npm install
+npm run dev -- --host 0.0.0.0 --port 5173
+\end{lstlisting}
+Nota: \texttt{npm install} solo es necesario la primera vez (o cuando cambien librerías). Al iniciar Vite, abra \url{http://localhost:5173}. La configuración en \texttt{webapp/vite.config.ts} redirige automáticamente todas las llamadas \texttt{/api/*} al Proceso 2 en \texttt{http://127.0.0.1:8000}.
+
+\subsection{Paso 5: Despliegue remoto por SSH en Máquina Virtual (\texttt{tmux} + \texttt{ngrok})}
+
+Si despliega en una VM Linux por SSH y desea publicar los accesos sin que se cierren al desconectar la sesión:
+\begin{enumerate}
+    \item \textbf{Mantener los 3 procesos vivos con \texttt{tmux}:} ejecute \texttt{tmux new -s solarguard}. Dentro de \texttt{tmux}, lance el Proceso 1 en la ventana inicial; cree una nueva ventana pulsando \texttt{Ctrl+b} y luego \texttt{c} para el Proceso 2; cree otra ventana (\texttt{Ctrl+b} luego \texttt{c}) para el Proceso 3; y cree una cuarta ventana para \texttt{ngrok}. Puede alternar ventanas con \texttt{Ctrl+b} luego \texttt{n} o desconectarse sin detener los servicios con \texttt{Ctrl+b} luego \texttt{d} (para volver luego: \texttt{tmux attach -t solarguard}).
+    \item \textbf{Exponer las interfaces con \texttt{ngrok}:} tras autenticar su token una vez con \texttt{ngrok config add-authtoken TU\_TOKEN}, no necesita exponer el puerto \texttt{8000} porque Vite actúa como proxy interno hacia FastAPI y tiene habilitado \texttt{allowedHosts: true}:
+    \begin{itemize}
+        \item Para publicar únicamente Streamlit: \texttt{ngrok http 8501}.
+        \item Para publicar únicamente la WebApp (+ API proxy): \texttt{ngrok http 5173}.
+        \item Para publicar \textbf{ambos a la vez} (un solo agente \texttt{ngrok}), cree \texttt{\textasciitilde/.config/ngrok/ngrok.yml}:
+        \begin{lstlisting}
+version: "2"
+tunnels:
+  streamlit:
+    proto: http
+    addr: 8501
+  webapp:
+    proto: http
+    addr: 5173
+        \end{lstlisting}
+        y ejecute \texttt{ngrok start -{}-all}. \texttt{ngrok} imprimirá las dos URLs públicas \texttt{https://...ngrok-free.app}.
+    \end{itemize}
+\end{enumerate}
+
+\subsection{Paso 6: Solución rápida de problemas (sin saber depurar)}
+
+\begin{table}[H]
+\centering
+\caption{Guía rápida de diagnóstico y corrección para usuarios sin experiencia en depuración.}
+\label{tab:troubleshooting}
+\footnotesize
+\begin{tabular}{>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{7.1cm}}
+\toprule
+\textbf{Síntoma o mensaje visible} & \textbf{Causa más frecuente} & \textbf{Solución exacta} \\
+\midrule
+PowerShell: \textit{«Activate.ps1 cannot be loaded because running scripts is disabled»} & Política de ejecución restrictiva por defecto en Windows. & Ejecute \texttt{Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned} y reactive \texttt{.\textbackslash .venv\textbackslash Scripts\textbackslash Activate.ps1} (o use \texttt{cmd.exe} con \texttt{activate.bat}). \\
+\texttt{ModuleNotFoundError} o \textit{«uvicorn / streamlit no se reconoce»} & Abrió una nueva terminal y olvidó activar el entorno \texttt{.venv}. & Regrese a \texttt{SI-FINAL} y active \texttt{.venv} (\texttt{source .venv/bin/activate} en Linux o \texttt{.\textbackslash .venv\textbackslash Scripts\textbackslash Activate.ps1} en Windows) hasta ver \texttt{(.venv)}. \\
+\texttt{No module named 'venv'} en Linux & Paquete \texttt{python3-venv} no viene preinstalado en Debian/Ubuntu. & Ejecute \texttt{sudo apt update \&\& sudo apt install -y python3-venv} y repita \texttt{python3 -m venv .venv}. \\
+\texttt{FileNotFoundError} al entrenar o el script de chequeo marca \texttt{FALTA} & El ZIP se extrajo creando doble carpeta (\texttt{datasets/datasets/...}) o con nombre distinto. & Mueva las 4 carpetas directamente dentro de \texttt{SI-FINAL/datasets/} siguiendo el árbol del Paso~2 y repita el comando de verificación. \\
+La WebApp abre en \texttt{:5173}, pero muestra error de red / API caída & El \textbf{Proceso 2} (FastAPI en \texttt{:8000}) no está encendido. & Abra la Terminal~2, active \texttt{.venv}, ejecute \texttt{uvicorn src.api.server:app -{}-host 0.0.0.0 -{}-port 8000} y recargue el navegador. \\
+\texttt{npm no se reconoce} en Terminal~3 & Node.js no está instalado (o se instaló con la terminal ya abierta). & Instale Node.js LTS (\url{https://nodejs.org}), cierre la terminal, abra una nueva en \texttt{SI-FINAL/webapp} y ejecute \texttt{npm install}. \\
+\texttt{Address already in use} / \texttt{WinError 10048} & El puerto (\texttt{8501}, \texttt{8000} o \texttt{5173}) ya está ocupado por una corrida previa. & Cierre la terminal anterior con \texttt{Ctrl+C} o use otro puerto en Streamlit (\texttt{-{}-server.port 8502}). \\
+\texttt{Blocked request. This host is not allowed} con \texttt{ngrok} & Versión antigua de \texttt{webapp/vite.config.ts} sin \texttt{allowedHosts: true}. & Ejecute \texttt{git pull} en \texttt{SI-FINAL} y reinicie \texttt{npm run dev}. \\
+Error de cuota Gemini (\texttt{HTTP 429}) o falta de internet & Proveedor configurado en \texttt{gemini} sin cuota o sin conexión. & Verifique que \texttt{.env} tenga \texttt{SOLARGUARD\_LLM\_PROVIDER=offline} (el sistema también conmuta automáticamente al respaldo \textit{offline}). \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \end{document}

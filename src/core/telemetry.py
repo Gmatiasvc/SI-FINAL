@@ -2,8 +2,9 @@
 Módulo de telemetría y registro estructurado de eventos para SolarGuard AI.
 
 Paso a paso:
-1. Lee el consumo de memoria RSS del proceso actual desde `/proc/self/status` (Linux)
-   o `resource.getrusage` como respaldo sin dependencias externas pesadas.
+1. Lee el consumo de memoria RSS del proceso actual de forma multiplataforma
+   (`/proc/self/status` en Linux, `psutil` en Windows/macOS/Linux y `resource.getrusage`
+   como respaldo opcional en sistemas Unix).
 2. Provee el context manager `track_event(logger, event_name, **metadata)` que registra
    el inicio y la finalización de cualquier operación (entrenamiento, inferencia, RAG o nodo),
    midiendo latencia exacta en milisegundos y reportando errores si ocurren.
@@ -15,7 +16,7 @@ from __future__ import annotations
 
 import json
 import logging
-import resource
+import sys
 import time
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field
@@ -23,12 +24,21 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Generator, List, Optional
 
+try:
+    import psutil
+except ImportError:  # pragma: no cover
+    psutil = None  # type: ignore[assignment]
+
+try:
+    import resource
+except ImportError:  # pragma: no cover - no disponible en Windows
+    resource = None  # type: ignore[assignment]
+
 
 def get_process_memory_mb() -> float:
     """
-    Obtiene la memoria residente actual (VmRSS) del proceso en Megabytes (MB).
-    En Linux lee `/proc/self/status` para conocer la memoria física usada en tiempo real;
-    si no está disponible, utiliza `resource.getrusage`.
+    Obtiene la memoria residente actual (RSS) del proceso en Megabytes (MB)
+    de manera compatible con Linux, Windows y macOS.
     """
     proc_status = Path("/proc/self/status")
     if proc_status.exists():
@@ -39,8 +49,23 @@ def get_process_memory_mb() -> float:
                     return round(kb / 1024.0, 2)
         except Exception:
             pass
-    rss_kb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-    return round(rss_kb / 1024.0, 2)
+
+    if psutil is not None:
+        try:
+            rss_bytes = psutil.Process().memory_info().rss
+            return round(rss_bytes / (1024.0 * 1024.0), 2)
+        except Exception:
+            pass
+
+    if resource is not None:
+        try:
+            rss_raw = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+            divisor = (1024.0 * 1024.0) if sys.platform == "darwin" else 1024.0
+            return round(rss_raw / divisor, 2)
+        except Exception:
+            pass
+
+    return 0.0
 
 
 @dataclass

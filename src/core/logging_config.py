@@ -189,6 +189,26 @@ def get_daily_log_path(logs_dir: Path = LOGS_DIR) -> Path:
     return Path(logs_dir) / f"solarguard_{today}.log"
 
 
+def _prepare_windows_console(use_color: bool) -> None:
+    """Habilita secuencias ANSI y salida UTF-8 segura en consolas de Windows."""
+    if sys.platform != "win32":
+        return
+    if use_color:
+        try:
+            import colorama
+
+            colorama.just_fix_windows_console()
+        except Exception:
+            pass
+    if sys.stdout is not None and hasattr(sys.stdout, "reconfigure"):
+        try:
+            enc = (getattr(sys.stdout, "encoding", "") or "").lower().replace("_", "-")
+            if enc != "utf-8":
+                sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
+
+
 def setup_logging(
     level: Optional[str] = None,
     logs_dir: Path = LOGS_DIR,
@@ -218,6 +238,8 @@ def setup_logging(
         use_color = os.getenv("SOLARGUARD_COLOR_LOGS", "1") != "0"
     else:
         use_color = force_color
+
+    _prepare_windows_console(use_color)
 
     # Handler 1: Consola stdout con colores ANSI.
     console_handler = logging.StreamHandler(stream=sys.stdout)

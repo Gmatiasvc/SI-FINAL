@@ -49,6 +49,6 @@ def test_clasificar_termografia_ir() -> None:
     assert 0.0 <= res["confidence"] <= 1.0
 
 
-def test_vision_rejects_missing_file() -> None:
+def test_vision_rejects_missing_file(tmp_path) -> None:
     with pytest.raises(VisionInputError):
-        clasificar_panel("/tmp/archivo_inexistente_solarguard.jpg")
+        clasificar_panel(tmp_path / "archivo_inexistente_solarguard.jpg")
